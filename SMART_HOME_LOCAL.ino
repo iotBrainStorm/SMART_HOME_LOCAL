@@ -4945,44 +4945,21 @@ void setupWebServer() {
       if (timeSynced && lastSyncTimeStr.isEmpty()) {
         syncTimestampPending = true;
       }
+      uint32_t currentSeq = ntpSyncSeq;
       JsonDocument d;
       d["ntp"] = ntpSrv;
       d["tz"] = tzStr;
       d["timeFormat"] = timeFormat;
       d["synced"] = timeSynced;
       d["lastSynced"] = lastSyncTimeStr;
-      d["syncSeq"] = ntpSyncSeq;
+      d["syncSeq"] = currentSeq;
       AsyncResponseStream *response = req->beginResponseStream("application/json");
       response->addHeader("Cache-Control", "no-store, no-cache, must-revalidate");
       serializeJson(d, *response);
       req->send(response);
     });
 
-    server.on("/api/admin/time", HTTP_POST, [](AsyncWebServerRequest *req) {
-      if (req->hasParam("ntp", true))
-        ntpSrv = req->getParam("ntp", true)->value();
-      if (req->hasParam("tz", true)) {
-        tzStr = req->getParam("tz", true)->value();
-        parseTZ();
-        lastCalcDay = -1;
-      }
-      if (req->hasParam("timeFormat", true)) {
-        String tf = req->getParam("timeFormat", true)->value();
-        tf.trim();
-        tf.toLowerCase();
-        timeFormat = (tf == "12h") ? "12h" : "24h";
-      }
-      prefs.begin("admin", false);
-      prefs.putString("ntp", ntpSrv);
-      prefs.putString("tz", tzStr);
-      prefs.putString("tFmt", timeFormat);
-      prefs.end();
-      notifyStorage();
-      ntpResyncPending = true;
-      lastCheckedMinute = -1;
-      req->send(200, "application/json", "{\"ok\":true}");
-    });
-
+    // IMPORTANT: Keep "/api/admin/time/sync" REGISTERED BEFORE "/api/admin/time" (POST)
     server.on("/api/admin/time/sync", HTTP_POST, [](AsyncWebServerRequest *req) {
       if (req->hasParam("ntp", true))
         ntpSrv = req->getParam("ntp", true)->value();
@@ -5025,6 +5002,31 @@ void setupWebServer() {
       response->addHeader("Cache-Control", "no-store, no-cache, must-revalidate");
       serializeJson(d, *response);
       req->send(response);
+    });
+
+    server.on("/api/admin/time", HTTP_POST, [](AsyncWebServerRequest *req) {
+      if (req->hasParam("ntp", true))
+        ntpSrv = req->getParam("ntp", true)->value();
+      if (req->hasParam("tz", true)) {
+        tzStr = req->getParam("tz", true)->value();
+        parseTZ();
+        lastCalcDay = -1;
+      }
+      if (req->hasParam("timeFormat", true)) {
+        String tf = req->getParam("timeFormat", true)->value();
+        tf.trim();
+        tf.toLowerCase();
+        timeFormat = (tf == "12h") ? "12h" : "24h";
+      }
+      prefs.begin("admin", false);
+      prefs.putString("ntp", ntpSrv);
+      prefs.putString("tz", tzStr);
+      prefs.putString("tFmt", timeFormat);
+      prefs.end();
+      notifyStorage();
+      ntpResyncPending = true;
+      lastCheckedMinute = -1;
+      req->send(200, "application/json", "{\"ok\":true}");
     });
 
     server.on("/api/admin/location", HTTP_GET, [](AsyncWebServerRequest *req) {

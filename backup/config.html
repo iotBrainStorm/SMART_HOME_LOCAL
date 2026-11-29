@@ -7876,12 +7876,10 @@
       function toggleApiKeyInputState() {
         var enableEl = document.getElementById("adminApiKeyEnable");
         var secretRow = document.getElementById("apiKeySecretRow");
-        var actionRow = document.getElementById("apiKeyActionRow");
         var displayEl = document.getElementById("adminApiKeyDisplay");
         var revealBtn = document.getElementById("revealApiKeyBtn");
         var copyBtn = document.getElementById("copyApiKeyBtn");
         var regenBtn = document.getElementById("regenApiKeyBtn");
-        var saveBtn = document.getElementById("saveApiKeyBtn");
         var testBtn = document.getElementById("testApiKeyBtn");
         var isEnabled = enableEl ? enableEl.checked : false;
 
@@ -7890,18 +7888,18 @@
           secretRow.style.pointerEvents = isEnabled ? "" : "none";
           secretRow.style.userSelect = isEnabled ? "" : "none";
         }
-        if (actionRow) {
-          actionRow.style.opacity = isEnabled ? "1" : "0.45";
-          actionRow.style.pointerEvents = isEnabled ? "" : "none";
-          actionRow.style.userSelect = isEnabled ? "" : "none";
-        }
 
         if (displayEl) displayEl.disabled = !isEnabled;
         if (revealBtn) revealBtn.disabled = !isEnabled;
         if (copyBtn) copyBtn.disabled = !isEnabled;
-        if (regenBtn) regenBtn.disabled = !isEnabled;
-        if (saveBtn) saveBtn.disabled = !isEnabled;
-        if (testBtn) testBtn.disabled = !isEnabled;
+
+        // Disable & dim only Regenerate Key and Test API (Save Settings stays active)
+        [regenBtn, testBtn].forEach(function (btn) {
+          if (!btn) return;
+          btn.disabled = !isEnabled;
+          btn.style.opacity = isEnabled ? "1" : "0.45";
+          btn.style.pointerEvents = isEnabled ? "" : "none";
+        });
 
         if (!isEnabled && currentRevealedApiKey) {
           currentRevealedApiKey = "";
@@ -7994,7 +7992,6 @@
 
       function saveAdminApiKeySettings() {
         var enabled = document.getElementById("adminApiKeyEnable").checked;
-        if (!enabled) return;
         showPasswordModal(
           "Enter admin credentials to save API Key settings",
           function (data, adminUser, adminPass) {
