@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Settings - ESP Smart Home</title>
+    <title>Settings - Smart Home</title>
     <link rel="icon" type="image/svg+xml" href="/settings.svg" />
     <style>
       * {
@@ -1423,32 +1423,43 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 30px;
-        height: 30px;
-        border: 1px solid rgba(125, 211, 252, 0.28);
-        border-radius: 999px;
-        background: rgba(14, 116, 144, 0.16);
-        color: #7dd3fc;
+        width: 28px;
+        height: 28px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.05);
+        color: #94a3b8;
         cursor: pointer;
         flex-shrink: 0;
         transition:
           background 0.15s ease,
           border-color 0.15s ease,
-          color 0.15s ease;
+          color 0.15s ease,
+          transform 0.1s ease;
       }
 
       .copy-icon-btn:hover {
-        background: rgba(14, 116, 144, 0.28);
-        border-color: rgba(125, 211, 252, 0.45);
-        color: #bae6fd;
+        background: rgba(37, 99, 235, 0.16);
+        border-color: rgba(96, 165, 250, 0.45);
+        color: #60a5fa;
+      }
+
+      .copy-icon-btn:active {
+        transform: scale(0.94);
+      }
+
+      .copy-icon-btn.copied {
+        background: rgba(34, 197, 94, 0.16);
+        border-color: rgba(74, 222, 128, 0.45);
+        color: #4ade80;
       }
 
       .copy-icon-btn svg {
-        width: 15px;
-        height: 15px;
+        width: 14px;
+        height: 14px;
         stroke: currentColor;
         fill: none;
-        stroke-width: 1.8;
+        stroke-width: 1.9;
         stroke-linecap: round;
         stroke-linejoin: round;
       }
@@ -2717,9 +2728,26 @@
             </div>
             <div class="status-row">
               <span class="status-key">Current IP Address</span>
-              <span class="status-value mono" id="wifiStatusIp"
-                >Unavailable</span
-              >
+              <span class="status-value-actions">
+                <span class="status-value mono" id="wifiStatusIp"
+                  >Unavailable</span
+                >
+                <button
+                  type="button"
+                  class="copy-icon-btn"
+                  id="copyWifiIpBtn"
+                  onclick="copyWifiIpAddress()"
+                  aria-label="Copy IP address"
+                  title="Copy IP address"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="9" y="9" width="11" height="11" rx="1.5" />
+                    <path
+                      d="M6 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1"
+                    />
+                  </svg>
+                </button>
+              </span>
             </div>
             <div class="status-row">
               <span class="status-key">Current Gateway</span>
@@ -3170,19 +3198,24 @@
 
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Enable External API Key</div>
+              <div class="setting-label">Enable API Key</div>
               <div class="setting-sub">
                 Allow external web servers to toggle switches using X-API-Key
               </div>
             </div>
             <label class="sm-toggle">
-              <input type="checkbox" id="adminApiKeyEnable" />
+              <input
+                type="checkbox"
+                id="adminApiKeyEnable"
+                onchange="toggleApiKeyInputState()"
+              />
               <span class="sm-toggle-track"></span>
             </label>
           </div>
 
           <div
             class="setting-row"
+            id="apiKeySecretRow"
             style="flex-direction: column; align-items: flex-start; gap: 10px"
           >
             <div class="setting-label">Secret API Key</div>
@@ -3219,6 +3252,7 @@
               <button
                 type="button"
                 class="cfg-btn cfg-btn-secondary"
+                id="copyApiKeyBtn"
                 onclick="copyAdminApiKey()"
               >
                 Copy
@@ -3231,6 +3265,7 @@
           </div>
 
           <div
+            id="apiKeyActionRow"
             style="
               margin-top: 16px;
               display: flex;
@@ -3241,6 +3276,7 @@
           >
             <button
               class="cfg-btn cfg-btn-danger"
+              id="regenApiKeyBtn"
               type="button"
               onclick="regenerateAdminApiKey()"
             >
@@ -3248,10 +3284,19 @@
             </button>
             <button
               class="cfg-btn cfg-btn-primary"
+              id="saveApiKeyBtn"
               type="button"
               onclick="saveAdminApiKeySettings()"
             >
-              Save API Settings
+              Save Settings
+            </button>
+            <button
+              class="cfg-btn cfg-btn-primary"
+              id="testApiKeyBtn"
+              type="button"
+              onclick="openTestApiPage()"
+            >
+              Test API
             </button>
           </div>
         </div>
@@ -4056,6 +4101,23 @@
                 Restore Now
               </button>
             </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">Upload Data Files</div>
+              <div class="setting-sub">
+                Open Flash Uploader (<code>/upload</code>) to upload web files
+                to SPIFFS
+              </div>
+            </div>
+            <button
+              type="button"
+              class="cfg-btn cfg-btn-primary"
+              onclick="window.open('/upload', '_blank', 'noopener,noreferrer')"
+            >
+              Upload Data
+            </button>
           </div>
 
           <div id="backupStatusMsg" style="margin-top: 12px"></div>
@@ -7809,6 +7871,44 @@
       }
 
       var currentRevealedApiKey = "";
+      var lastMaskedApiKey = "Hidden";
+
+      function toggleApiKeyInputState() {
+        var enableEl = document.getElementById("adminApiKeyEnable");
+        var secretRow = document.getElementById("apiKeySecretRow");
+        var actionRow = document.getElementById("apiKeyActionRow");
+        var displayEl = document.getElementById("adminApiKeyDisplay");
+        var revealBtn = document.getElementById("revealApiKeyBtn");
+        var copyBtn = document.getElementById("copyApiKeyBtn");
+        var regenBtn = document.getElementById("regenApiKeyBtn");
+        var saveBtn = document.getElementById("saveApiKeyBtn");
+        var testBtn = document.getElementById("testApiKeyBtn");
+        var isEnabled = enableEl ? enableEl.checked : false;
+
+        if (secretRow) {
+          secretRow.style.opacity = isEnabled ? "1" : "0.45";
+          secretRow.style.pointerEvents = isEnabled ? "" : "none";
+          secretRow.style.userSelect = isEnabled ? "" : "none";
+        }
+        if (actionRow) {
+          actionRow.style.opacity = isEnabled ? "1" : "0.45";
+          actionRow.style.pointerEvents = isEnabled ? "" : "none";
+          actionRow.style.userSelect = isEnabled ? "" : "none";
+        }
+
+        if (displayEl) displayEl.disabled = !isEnabled;
+        if (revealBtn) revealBtn.disabled = !isEnabled;
+        if (copyBtn) copyBtn.disabled = !isEnabled;
+        if (regenBtn) regenBtn.disabled = !isEnabled;
+        if (saveBtn) saveBtn.disabled = !isEnabled;
+        if (testBtn) testBtn.disabled = !isEnabled;
+
+        if (!isEnabled && currentRevealedApiKey) {
+          currentRevealedApiKey = "";
+          if (revealBtn) revealBtn.textContent = "Reveal";
+          if (displayEl) displayEl.value = lastMaskedApiKey;
+        }
+      }
 
       function loadAdminApiKeySettings() {
         currentRevealedApiKey = "";
@@ -7821,12 +7921,17 @@
             var enableEl = document.getElementById("adminApiKeyEnable");
             var displayEl = document.getElementById("adminApiKeyDisplay");
             if (enableEl) enableEl.checked = !!d.enabled;
-            if (displayEl) displayEl.value = d.maskedKey || "Hidden";
+            lastMaskedApiKey = d.maskedKey || "Hidden";
+            if (displayEl) displayEl.value = lastMaskedApiKey;
+            toggleApiKeyInputState();
           })
           .catch(function () {});
       }
 
       function revealAdminApiKey() {
+        var enableEl = document.getElementById("adminApiKeyEnable");
+        if (enableEl && !enableEl.checked) return;
+
         var displayEl = document.getElementById("adminApiKeyDisplay");
         var revealBtn = document.getElementById("revealApiKeyBtn");
 
@@ -7863,6 +7968,9 @@
       }
 
       function copyAdminApiKey() {
+        var enableEl = document.getElementById("adminApiKeyEnable");
+        if (enableEl && !enableEl.checked) return;
+
         if (!currentRevealedApiKey) {
           alert(
             "Please click 'Reveal' and verify admin credentials first before copying the API key.",
@@ -7878,8 +7986,15 @@
           });
       }
 
+      function openTestApiPage() {
+        var enableEl = document.getElementById("adminApiKeyEnable");
+        if (enableEl && !enableEl.checked) return;
+        window.open("/testAPI.html", "_blank", "noopener,noreferrer");
+      }
+
       function saveAdminApiKeySettings() {
         var enabled = document.getElementById("adminApiKeyEnable").checked;
+        if (!enabled) return;
         showPasswordModal(
           "Enter admin credentials to save API Key settings",
           function (data, adminUser, adminPass) {
@@ -7909,6 +8024,8 @@
       }
 
       function regenerateAdminApiKey() {
+        var enabled = document.getElementById("adminApiKeyEnable").checked;
+        if (!enabled) return;
         if (
           !confirm(
             "Generate a new API Key? Any external web server using the old key will immediately lose access.",
@@ -7916,7 +8033,6 @@
         ) {
           return;
         }
-        var enabled = document.getElementById("adminApiKeyEnable").checked;
         showPasswordModal(
           "Enter admin credentials to regenerate API Key",
           function (data, adminUser, adminPass) {
@@ -8725,6 +8841,33 @@
         });
       }
 
+      function flashCopyButton(btnId) {
+        var btn = document.getElementById(btnId);
+        if (!btn) return;
+        btn.classList.add("copied");
+        setTimeout(function () {
+          btn.classList.remove("copied");
+        }, 1200);
+      }
+
+      function copyWifiIpAddress() {
+        var ipValue = document.getElementById("wifiStatusIp");
+        if (!ipValue) return;
+        var text = ipValue.textContent.trim();
+        if (!text || text === "Unavailable") {
+          alert("IP address is not available.");
+          return;
+        }
+
+        copyTextToClipboard(text)
+          .then(function () {
+            flashCopyButton("copyWifiIpBtn");
+          })
+          .catch(function () {
+            alert("Unable to copy IP address.");
+          });
+      }
+
       function copyWifiMacAddress() {
         var macValue = document.getElementById("wifiStatusMac");
         if (!macValue) return;
@@ -8736,7 +8879,7 @@
 
         copyTextToClipboard(text)
           .then(function () {
-            alert("MAC address copied.");
+            flashCopyButton("copyWifiMacBtn");
           })
           .catch(function () {
             alert("Unable to copy MAC address.");

@@ -173,7 +173,7 @@ static const char UPLOAD_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Smart Home Flash Uploader</title>
+<title>Flash Uploader</title>
 <style>
   :root{--bg:#0d1117;--card:#161b22;--bd:#30363d;--tx:#e6edf3;--mut:#8b949e;--acc:#2f81f7;--ok:#3fb950;--warn:#d29922;--err:#f85149}
   *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -3365,8 +3365,10 @@ void setupWebServer() {
   server.on("/", HTTP_GET, [](AsyncWebServerRequest *req) { sendWebFile(req, "/index.html", "text/html"); });
   server.on("/index.html", HTTP_GET, [](AsyncWebServerRequest *req) { sendWebFile(req, "/index.html", "text/html"); });
   server.on("/config.html", HTTP_GET, [](AsyncWebServerRequest *req) { sendWebFile(req, "/config.html", "text/html"); });
+  server.on("/testAPI.html", HTTP_GET, [](AsyncWebServerRequest *req) { sendWebFile(req, "/testAPI.html", "text/html"); });
   server.on("/index.svg", HTTP_GET, [](AsyncWebServerRequest *req) { sendWebFile(req, "/index.svg", "image/svg+xml"); });
   server.on("/settings.svg", HTTP_GET, [](AsyncWebServerRequest *req) { sendWebFile(req, "/settings.svg", "image/svg+xml"); });
+  server.on("/testAPI.svg", HTTP_GET, [](AsyncWebServerRequest *req) { sendWebFile(req, "/testAPI.svg", "image/svg+xml"); });
 
   // --- Built-in Flash Uploader Page (/upload) ---
   server.on("/upload", HTTP_GET, [](AsyncWebServerRequest *req) {

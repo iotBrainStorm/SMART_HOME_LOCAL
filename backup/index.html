@@ -1825,7 +1825,7 @@
               failed +
               "/" +
               maxAtt +
-              " — Restart required (or use Forget with physical BOOT button).";
+              " — Restart Required.";
           } else {
             var tick = function () {
               if (remSec <= 0) {
@@ -1855,10 +1855,7 @@
           btnLogin.disabled = false;
           btnLogin.textContent = "Login";
           loginError.style.color = "#f87171";
-          loginError.textContent =
-            (info.error || "Invalid credentials") +
-            " — Remaining attempts: " +
-            Math.max(0, maxAtt - failed);
+          loginError.textContent = info.error || "Invalid credentials";
         }
       }
 

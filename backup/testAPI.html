@@ -1,0 +1,1401 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#090d16" />
+    <title>API Tester</title>
+    <link rel="icon" type="image/svg+xml" href="/testAPI.svg" />
+    <style>
+      :root {
+        --bg-base: #090d16;
+        --bg-surface: rgba(17, 24, 39, 0.8);
+        --bg-elevated: rgba(15, 23, 42, 0.72);
+        --bg-input: rgba(7, 11, 20, 0.88);
+        --bg-console: #050811;
+        --border-subtle: rgba(148, 163, 184, 0.12);
+        --border-default: rgba(148, 163, 184, 0.2);
+        --border-focus: #3b82f6;
+        --text-primary: #f1f5f9;
+        --text-secondary: #94a3b8;
+        --text-muted: #64748b;
+        --accent: #3b82f6;
+        --accent-glow: rgba(59, 130, 246, 0.24);
+        --cyan: #38bdf8;
+        --green: #22c55e;
+        --red: #ef4444;
+        --radius-xl: 16px;
+        --radius-lg: 12px;
+        --radius-md: 9px;
+        --radius-sm: 7px;
+        --shadow-card:
+          0 20px 50px -12px rgba(0, 0, 0, 0.65),
+          0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+        --font-sans:
+          -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto,
+          Helvetica, Arial, sans-serif;
+        --font-mono:
+          "JetBrains Mono", "Fira Code", "SFMono-Regular", Consolas,
+          "Liberation Mono", Menlo, monospace;
+      }
+
+      *,
+      *::before,
+      *::after {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      html {
+        -webkit-text-size-adjust: 100%;
+        color-scheme: dark;
+      }
+
+      body {
+        width: 100%;
+        min-height: 100vh;
+        min-height: 100dvh;
+        overflow-x: hidden;
+        font-family: var(--font-sans);
+        font-size: 13px;
+        background-color: var(--bg-base);
+        background-image:
+          radial-gradient(
+            ellipse 75% 45% at 50% -10%,
+            rgba(37, 99, 235, 0.2),
+            transparent 70%
+          ),
+          radial-gradient(
+            ellipse 45% 35% at 95% 100%,
+            rgba(14, 165, 233, 0.1),
+            transparent 65%
+          );
+        color: var(--text-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: max(16px, env(safe-area-inset-top))
+          max(12px, env(safe-area-inset-right))
+          max(20px, env(safe-area-inset-bottom))
+          max(12px, env(safe-area-inset-left));
+        line-height: 1.4;
+      }
+
+      .app-shell {
+        width: 100%;
+        max-width: 780px;
+        background: var(--bg-surface);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-xl);
+        box-shadow: var(--shadow-card);
+        overflow: hidden;
+      }
+
+      /* Header */
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 18px;
+        background: rgba(15, 23, 42, 0.55);
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+      }
+
+      .brand-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: linear-gradient(
+          135deg,
+          rgba(59, 130, 246, 0.22),
+          rgba(56, 189, 248, 0.12)
+        );
+        border: 1px solid rgba(96, 165, 250, 0.3);
+        display: grid;
+        place-items: center;
+        color: #60a5fa;
+        flex-shrink: 0;
+      }
+
+      .title {
+        font-size: 0.84rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: var(--text-primary);
+        white-space: nowrap;
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .conn-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 8px;
+        border-radius: 999px;
+        font-size: 0.65rem;
+        font-weight: 600;
+        background: rgba(148, 163, 184, 0.1);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        color: var(--text-secondary);
+      }
+
+      .conn-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--text-muted);
+        transition:
+          background-color 0.2s,
+          box-shadow 0.2s;
+      }
+
+      .conn-pill.online {
+        background: rgba(34, 197, 94, 0.12);
+        border-color: rgba(34, 197, 94, 0.28);
+        color: #4ade80;
+      }
+
+      .conn-pill.online .conn-dot {
+        background: var(--green);
+        box-shadow: 0 0 6px rgba(34, 197, 94, 0.75);
+      }
+
+      .conn-pill.offline {
+        background: rgba(239, 68, 68, 0.12);
+        border-color: rgba(239, 68, 68, 0.25);
+        color: #f87171;
+      }
+
+      .conn-pill.offline .conn-dot {
+        background: var(--red);
+      }
+
+      /* Main Content */
+      .content {
+        padding: 14px 18px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .section {
+        background: var(--bg-elevated);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .section-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .section-title {
+        font-size: 0.63rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-muted);
+      }
+
+      .endpoint-tag {
+        font-family: var(--font-mono);
+        font-size: 0.62rem;
+        color: var(--cyan);
+        background: rgba(56, 189, 248, 0.1);
+        border: 1px solid rgba(56, 189, 248, 0.2);
+        padding: 2px 7px;
+        border-radius: 5px;
+      }
+
+      /* Grid Rows */
+      .row-2 {
+        display: grid;
+        grid-template-columns: 1.55fr 1fr;
+        gap: 10px;
+      }
+
+      .row-3 {
+        display: grid;
+        grid-template-columns: 1fr 1fr 116px;
+        gap: 10px;
+        align-items: end;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      label {
+        display: block;
+        font-size: 0.66rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        margin-bottom: 4px;
+      }
+
+      .input-wrap {
+        display: flex;
+        gap: 7px;
+        width: 100%;
+      }
+
+      .input-wrap input {
+        min-width: 0;
+        flex: 1;
+      }
+
+      input,
+      select {
+        width: 100%;
+        height: 36px;
+        padding: 0 11px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-default);
+        background: var(--bg-input);
+        color: var(--text-primary);
+        font-size: 0.78rem;
+        font-family: var(--font-sans);
+        outline: none;
+        transition:
+          border-color 0.16s ease,
+          box-shadow 0.16s ease;
+      }
+
+      select {
+        cursor: pointer;
+        appearance: none;
+        -webkit-appearance: none;
+        padding-right: 30px;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 9px center;
+      }
+
+      input::placeholder {
+        color: var(--text-muted);
+      }
+
+      input:hover,
+      select:hover {
+        border-color: rgba(148, 163, 184, 0.34);
+      }
+
+      input:focus,
+      select:focus {
+        border-color: var(--border-focus);
+        box-shadow: 0 0 0 2.5px var(--accent-glow);
+      }
+
+      .mono {
+        font-family: var(--font-mono);
+      }
+
+      /* Buttons */
+      button {
+        height: 36px;
+        padding: 0 13px;
+        border-radius: var(--radius-md);
+        border: 1px solid transparent;
+        font-family: var(--font-sans);
+        font-size: 0.76rem;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        white-space: nowrap;
+        touch-action: manipulation;
+        user-select: none;
+        outline: none;
+        -webkit-appearance: none;
+        appearance: none;
+        transition:
+          transform 0.1s ease,
+          background-color 0.16s ease,
+          border-color 0.16s ease,
+          box-shadow 0.16s ease,
+          opacity 0.16s ease;
+      }
+
+      button:focus {
+        outline: none;
+      }
+
+      button:focus-visible {
+        box-shadow: 0 0 0 2.5px var(--accent-glow);
+      }
+
+      button:active:not(:disabled) {
+        transform: scale(0.97);
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .btn-send {
+        background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+        color: #ffffff;
+        border-color: rgba(147, 197, 253, 0.3);
+        box-shadow: 0 4px 16px -4px rgba(37, 99, 235, 0.55);
+      }
+
+      .btn-send:hover:not(:disabled) {
+        background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%);
+      }
+
+      .btn-secondary {
+        background: rgba(255, 255, 255, 0.05);
+        border-color: var(--border-default);
+        color: #e2e8f0;
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(148, 163, 184, 0.35);
+      }
+
+      .btn-gen {
+        background: rgba(56, 189, 248, 0.12);
+        border-color: rgba(56, 189, 248, 0.32);
+        color: #7dd3fc;
+      }
+
+      .btn-gen:hover:not(:disabled) {
+        background: rgba(56, 189, 248, 0.2);
+        border-color: rgba(56, 189, 248, 0.5);
+        color: #bae6fd;
+      }
+
+      .btn-refresh {
+        height: 28px;
+        padding: 0 9px;
+        font-size: 0.68rem;
+        border-radius: var(--radius-sm);
+        background: rgba(255, 255, 255, 0.05);
+        border-color: var(--border-default);
+        color: #cbd5e1;
+      }
+
+      .btn-refresh:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+      }
+
+      .btn-refresh.spinning svg {
+        animation: spin 0.7s linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .btn-icon-text {
+        padding: 0 11px;
+        font-size: 0.72rem;
+      }
+
+      /* Live Switches Grid */
+      .sw-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .sw-box {
+        position: relative;
+        padding: 10px 11px;
+        border-radius: 10px;
+        background: rgba(7, 11, 20, 0.72);
+        border: 1px solid var(--border-subtle);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        cursor: pointer;
+        user-select: none;
+        touch-action: manipulation;
+        outline: none;
+        transition:
+          transform 0.1s ease,
+          border-color 0.18s ease,
+          background-color 0.18s ease,
+          box-shadow 0.18s ease;
+      }
+
+      .sw-box:hover {
+        border-color: rgba(96, 165, 250, 0.42);
+        background: rgba(15, 23, 42, 0.9);
+      }
+
+      .sw-box:active {
+        transform: scale(0.97);
+      }
+
+      .sw-box:focus {
+        outline: none;
+      }
+
+      .sw-box:focus-visible {
+        box-shadow: 0 0 0 2.5px var(--accent-glow);
+        border-color: var(--border-focus);
+      }
+
+      .sw-box.on {
+        background: linear-gradient(
+          160deg,
+          rgba(37, 99, 235, 0.26) 0%,
+          rgba(15, 23, 42, 0.85) 100%
+        );
+        border-color: rgba(96, 165, 250, 0.55);
+        box-shadow: 0 6px 18px -8px rgba(37, 99, 235, 0.55);
+      }
+
+      .sw-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .sw-ch {
+        font-family: var(--font-mono);
+        font-size: 0.6rem;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+
+      .sw-box.on .sw-ch {
+        color: #93c5fd;
+      }
+
+      .sw-indicator {
+        width: 24px;
+        height: 14px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.18);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        position: relative;
+        flex-shrink: 0;
+        transition:
+          background-color 0.2s ease,
+          border-color 0.2s ease;
+      }
+
+      .sw-indicator::after {
+        content: "";
+        position: absolute;
+        top: 1.5px;
+        left: 2px;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #94a3b8;
+        transition:
+          transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+          background-color 0.2s ease;
+      }
+
+      .sw-box.on .sw-indicator {
+        background: var(--accent);
+        border-color: rgba(147, 197, 253, 0.5);
+      }
+
+      .sw-box.on .sw-indicator::after {
+        transform: translateX(10px);
+        background: #ffffff;
+      }
+
+      .sw-bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      .sw-name {
+        font-size: 0.76rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .sw-badge {
+        font-family: var(--font-mono);
+        font-size: 0.6rem;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 5px;
+        background: rgba(148, 163, 184, 0.12);
+        color: var(--text-secondary);
+        flex-shrink: 0;
+      }
+
+      .sw-box.on .sw-badge {
+        background: rgba(59, 130, 246, 0.28);
+        color: #bfdbfe;
+      }
+
+      /* Console */
+      .console-wrap {
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        background: var(--bg-console);
+        overflow: hidden;
+      }
+
+      .console-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        background: rgba(15, 23, 42, 0.72);
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .console-title {
+        font-size: 0.63rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-muted);
+      }
+
+      .console-meta {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .badge {
+        padding: 2px 7px;
+        border-radius: 5px;
+        font-family: var(--font-mono);
+        font-weight: 700;
+        font-size: 0.62rem;
+        letter-spacing: 0.03em;
+      }
+
+      .badge-idle {
+        background: rgba(148, 163, 184, 0.14);
+        color: #94a3b8;
+      }
+
+      .badge-ok {
+        background: rgba(34, 197, 94, 0.18);
+        color: #4ade80;
+        border: 1px solid rgba(34, 197, 94, 0.28);
+      }
+
+      .badge-err {
+        background: rgba(239, 68, 68, 0.18);
+        color: #f87171;
+        border: 1px solid rgba(239, 68, 68, 0.28);
+      }
+
+      .badge-code {
+        background: rgba(56, 189, 248, 0.16);
+        color: #38bdf8;
+        border: 1px solid rgba(56, 189, 248, 0.28);
+      }
+
+      .latency {
+        font-family: var(--font-mono);
+        font-size: 0.65rem;
+        color: var(--text-secondary);
+      }
+
+      pre {
+        margin: 0;
+        padding: 11px 13px;
+        font-size: 0.71rem;
+        line-height: 1.5;
+        color: #7dd3fc;
+        min-height: 124px;
+        max-height: 210px;
+        overflow: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      pre::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+
+      pre::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      pre::-webkit-scrollbar-thumb {
+        background: rgba(148, 163, 184, 0.22);
+        border-radius: 999px;
+      }
+
+      /* Footer Actions — Grid guarantees equal height on all screens */
+      .footer-actions {
+        display: grid;
+        grid-template-columns: 1fr 130px;
+        gap: 8px;
+      }
+
+      /* Tablet */
+      @media (max-width: 720px) {
+        .row-2 {
+          grid-template-columns: 1fr;
+        }
+
+        .row-3 {
+          grid-template-columns: 1fr 1fr;
+        }
+
+        .row-3 .btn-send {
+          grid-column: 1 / -1;
+        }
+
+        .sw-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      /* Mobile */
+      @media (max-width: 540px) {
+        body {
+          align-items: flex-start;
+          padding: max(8px, env(safe-area-inset-top)) 8px
+            max(16px, env(safe-area-inset-bottom)) 8px;
+        }
+
+        .app-shell {
+          border-radius: 14px;
+        }
+
+        .header {
+          padding: 11px 12px;
+        }
+
+        .brand-icon {
+          width: 26px;
+          height: 26px;
+        }
+
+        .title {
+          font-size: 0.8rem;
+        }
+
+        .content {
+          padding: 11px 12px 13px;
+          gap: 10px;
+        }
+
+        .section {
+          padding: 11px;
+          gap: 9px;
+          border-radius: 11px;
+        }
+
+        .row-3 {
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+        }
+
+        input,
+        select {
+          height: 38px;
+          font-size: 0.78rem;
+          padding: 0 10px;
+        }
+
+        select {
+          padding-right: 26px;
+        }
+
+        button {
+          height: 40px;
+          min-height: 40px;
+          font-size: 0.75rem;
+        }
+
+        .btn-refresh {
+          height: 28px;
+          min-height: 28px;
+          font-size: 0.66rem;
+        }
+
+        .btn-icon-text {
+          height: 38px;
+          min-height: 38px;
+        }
+
+        .sw-grid {
+          gap: 7px;
+        }
+
+        .sw-box {
+          padding: 9px 10px;
+        }
+
+        .sw-name {
+          font-size: 0.74rem;
+        }
+
+        pre {
+          padding: 10px 11px;
+          font-size: 0.68rem;
+          min-height: 115px;
+          max-height: 185px;
+        }
+
+        .footer-actions {
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="header">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
+            </svg>
+          </div>
+          <h1 class="title">API Tester</h1>
+        </div>
+
+        <div class="header-actions">
+          <span id="connPill" class="conn-pill" aria-live="polite">
+            <span class="conn-dot"></span>
+            <span id="connText">Sync</span>
+          </span>
+          <button
+            type="button"
+            id="refreshBtn"
+            class="btn-refresh"
+            onclick="fetchLiveStates(true)"
+            aria-label="Refresh switches"
+          >
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <path d="M21 3v6h-6" />
+            </svg>
+            Sync
+          </button>
+        </div>
+      </header>
+
+      <div class="content">
+        <!-- Connection -->
+        <section class="section" aria-label="Connection">
+          <div class="section-head">
+            <span class="section-title">Connection</span>
+            <span class="endpoint-tag">POST /api/switch/toggle</span>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label for="espHost">Host</label>
+              <input
+                type="url"
+                id="espHost"
+                class="mono"
+                value="http://smarthome.local"
+                placeholder="http://192.168.1.100"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+              />
+            </div>
+
+            <div class="field">
+              <label for="authMethod">Auth</label>
+              <select id="authMethod">
+                <option value="header">Header (X-API-Key)</option>
+                <option value="body" selected>Body (key)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="apiKey">API Key</label>
+            <div class="input-wrap">
+              <input
+                type="password"
+                id="apiKey"
+                class="mono"
+                placeholder="sh_... key"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+              />
+              <button
+                type="button"
+                class="btn-secondary btn-icon-text"
+                onclick="toggleKeyVis(this)"
+                aria-label="Toggle API key visibility"
+              >
+                Show
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Command -->
+        <section class="section" aria-label="Command">
+          <div class="section-head">
+            <span class="section-title">Command</span>
+          </div>
+
+          <div class="row-3">
+            <div class="field">
+              <label for="swIndex">Switch</label>
+              <select id="swIndex">
+                <option value="0">0 · SW 1</option>
+                <option value="1">1 · SW 2</option>
+                <option value="2">2 · SW 3</option>
+                <option value="3">3 · SW 4</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="swState">State</label>
+              <select id="swState">
+                <option value="toggle" selected>Toggle</option>
+                <option value="true">ON</option>
+                <option value="false">OFF</option>
+              </select>
+            </div>
+
+            <button
+              type="button"
+              id="sendBtn"
+              class="btn-send"
+              onclick="sendToggleRequest()"
+            >
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m22 2-7 20-4-9-9-4Z" />
+                <path d="M22 2 11 13" />
+              </svg>
+              <span>Send</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Live Switches -->
+        <section class="section" aria-label="Switches">
+          <div class="section-head">
+            <span class="section-title">Switches</span>
+          </div>
+
+          <div class="sw-grid">
+            <div
+              class="sw-box"
+              id="swCard0"
+              role="button"
+              tabindex="0"
+              onclick="quickCardToggle(0)"
+              onkeydown="handleCardKey(event, 0)"
+            >
+              <div class="sw-top">
+                <span class="sw-ch">CH0</span>
+                <span class="sw-indicator" aria-hidden="true"></span>
+              </div>
+              <div class="sw-bottom">
+                <span class="sw-name" id="swName0">SW 1</span>
+                <span class="sw-badge" id="swBadge0">--</span>
+              </div>
+            </div>
+
+            <div
+              class="sw-box"
+              id="swCard1"
+              role="button"
+              tabindex="0"
+              onclick="quickCardToggle(1)"
+              onkeydown="handleCardKey(event, 1)"
+            >
+              <div class="sw-top">
+                <span class="sw-ch">CH1</span>
+                <span class="sw-indicator" aria-hidden="true"></span>
+              </div>
+              <div class="sw-bottom">
+                <span class="sw-name" id="swName1">SW 2</span>
+                <span class="sw-badge" id="swBadge1">--</span>
+              </div>
+            </div>
+
+            <div
+              class="sw-box"
+              id="swCard2"
+              role="button"
+              tabindex="0"
+              onclick="quickCardToggle(2)"
+              onkeydown="handleCardKey(event, 2)"
+            >
+              <div class="sw-top">
+                <span class="sw-ch">CH2</span>
+                <span class="sw-indicator" aria-hidden="true"></span>
+              </div>
+              <div class="sw-bottom">
+                <span class="sw-name" id="swName2">SW 3</span>
+                <span class="sw-badge" id="swBadge2">--</span>
+              </div>
+            </div>
+
+            <div
+              class="sw-box"
+              id="swCard3"
+              role="button"
+              tabindex="0"
+              onclick="quickCardToggle(3)"
+              onkeydown="handleCardKey(event, 3)"
+            >
+              <div class="sw-top">
+                <span class="sw-ch">CH3</span>
+                <span class="sw-indicator" aria-hidden="true"></span>
+              </div>
+              <div class="sw-bottom">
+                <span class="sw-name" id="swName3">SW 4</span>
+                <span class="sw-badge" id="swBadge3">--</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Console -->
+        <section class="console-wrap" aria-label="Console">
+          <div class="console-head">
+            <span id="outputLabel" class="console-title">Response</span>
+            <div class="console-meta">
+              <span id="httpStatusBadge" class="badge badge-idle">IDLE</span>
+              <span id="responseTime" class="latency">0 ms</span>
+            </div>
+          </div>
+          <pre id="responseOutput" class="mono">// Ready</pre>
+        </section>
+
+        <!-- Footer Actions -->
+        <div class="footer-actions">
+          <button
+            class="btn-gen"
+            type="button"
+            onclick="generateCurrentFunction()"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="16 18 22 12 16 6" />
+              <polyline points="8 6 2 12 8 18" />
+            </svg>
+            JS Code
+          </button>
+
+          <button
+            class="btn-secondary"
+            type="button"
+            id="copyBtn"
+            onclick="copyOutput()"
+          >
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+              <path
+                d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
+              />
+            </svg>
+            <span id="copyBtnText">Copy</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      var hostInput = document.getElementById("espHost");
+      var keyInput = document.getElementById("apiKey");
+      var swIndexSelect = document.getElementById("swIndex");
+      var connPill = document.getElementById("connPill");
+      var connText = document.getElementById("connText");
+      var refreshBtn = document.getElementById("refreshBtn");
+      var sendBtn = document.getElementById("sendBtn");
+
+      if (localStorage.getItem("testEspHost")) {
+        hostInput.value = localStorage.getItem("testEspHost");
+      }
+      if (localStorage.getItem("testEspApiKey")) {
+        keyInput.value = localStorage.getItem("testEspApiKey");
+      }
+
+      hostInput.addEventListener("change", function () {
+        getBaseUrl();
+        fetchLiveStates(true);
+      });
+
+      keyInput.addEventListener("input", function () {
+        localStorage.setItem("testEspApiKey", keyInput.value.trim());
+      });
+
+      function getBaseUrl() {
+        var raw = hostInput.value.trim().replace(/\/+$/, "");
+        if (raw && !/^https?:\/\//i.test(raw)) {
+          raw = "http://" + raw;
+        }
+        localStorage.setItem("testEspHost", raw);
+        return raw;
+      }
+
+      function setConnectionStatus(status) {
+        connPill.classList.remove("online", "offline");
+        if (status === "online") {
+          connPill.classList.add("online");
+          connText.textContent = "Online";
+        } else if (status === "offline") {
+          connPill.classList.add("offline");
+          connText.textContent = "Offline";
+        } else {
+          connText.textContent = "Sync";
+        }
+      }
+
+      function toggleKeyVis(btn) {
+        var isPass = keyInput.type === "password";
+        keyInput.type = isPass ? "text" : "password";
+        btn.textContent = isPass ? "Hide" : "Show";
+      }
+
+      function handleCardKey(e, index) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          quickCardToggle(index);
+        }
+      }
+
+      function formatResponseText(raw) {
+        try {
+          var parsed = JSON.parse(raw);
+          return JSON.stringify(parsed, null, 2);
+        } catch (e) {
+          return raw || "(Empty)";
+        }
+      }
+
+      function generateCurrentFunction() {
+        var baseUrl = getBaseUrl() || "http://192.168.1.100";
+        var apiKey = keyInput.value.trim() || "sh_YOUR_API_KEY";
+        var idx = swIndexSelect.value;
+        var st = document.getElementById("swState").value;
+        var method = document.getElementById("authMethod").value;
+        var nameEl = document.getElementById("swName" + idx);
+        var swLabel = nameEl
+          ? nameEl.textContent.trim()
+          : "SW " + (parseInt(idx, 10) + 1);
+
+        var code = "";
+        if (method === "header") {
+          code =
+            'fetch("' +
+            baseUrl +
+            '/api/switch/toggle", {\n' +
+            '  method: "POST",\n' +
+            "  headers: {\n" +
+            '    "Content-Type": "application/x-www-form-urlencoded",\n' +
+            '    "X-API-Key": "' +
+            apiKey +
+            '"\n' +
+            "  },\n" +
+            '  body: "index=' +
+            idx +
+            "&state=" +
+            st +
+            '"\n' +
+            "})\n" +
+            ".then(r => r.json())\n" +
+            ".then(data => {\n" +
+            '  console.log("' +
+            swLabel +
+            ':", data.state ? "ON" : "OFF");\n' +
+            "});";
+        } else {
+          code =
+            'fetch("' +
+            baseUrl +
+            '/api/switch/toggle", {\n' +
+            '  method: "POST",\n' +
+            "  headers: {\n" +
+            '    "Content-Type": "application/x-www-form-urlencoded"\n' +
+            "  },\n" +
+            '  body: "index=' +
+            idx +
+            "&state=" +
+            st +
+            "&key=" +
+            apiKey +
+            '"\n' +
+            "})\n" +
+            ".then(r => r.json())\n" +
+            ".then(data => {\n" +
+            '  console.log("' +
+            swLabel +
+            ':", data.state ? "ON" : "OFF");\n' +
+            "});";
+        }
+
+        var badge = document.getElementById("httpStatusBadge");
+        var timeEl = document.getElementById("responseTime");
+        var output = document.getElementById("responseOutput");
+        var label = document.getElementById("outputLabel");
+
+        label.textContent = "Snippet";
+        badge.className = "badge badge-code";
+        badge.textContent = "JS";
+        timeEl.textContent = method === "header" ? "Header" : "Body";
+        output.textContent = code;
+      }
+
+      function copyOutput() {
+        var text = document.getElementById("responseOutput").textContent;
+        var labelEl = document.getElementById("copyBtnText");
+
+        function markCopied() {
+          labelEl.textContent = "Copied";
+          setTimeout(function () {
+            labelEl.textContent = "Copy";
+          }, 1200);
+        }
+
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard
+            .writeText(text)
+            .then(markCopied)
+            .catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+
+        function fallbackCopy() {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand("copy");
+            markCopied();
+          } catch (err) {
+            labelEl.textContent = "Failed";
+            setTimeout(function () {
+              labelEl.textContent = "Copy";
+            }, 1200);
+          }
+          document.body.removeChild(ta);
+        }
+      }
+
+      function sendToggleRequest(overrideState, overrideIndex) {
+        var baseUrl = getBaseUrl();
+        var apiKey = keyInput.value.trim();
+        localStorage.setItem("testEspApiKey", apiKey);
+
+        var idx =
+          overrideIndex !== undefined ? overrideIndex : swIndexSelect.value;
+        var st =
+          overrideState !== undefined
+            ? overrideState
+            : document.getElementById("swState").value;
+        var method = document.getElementById("authMethod").value;
+
+        var headers = { "Content-Type": "application/x-www-form-urlencoded" };
+        var body =
+          "index=" +
+          encodeURIComponent(idx) +
+          "&state=" +
+          encodeURIComponent(st);
+
+        if (method === "header") {
+          if (apiKey) headers["X-API-Key"] = apiKey;
+        } else {
+          if (apiKey) body += "&key=" + encodeURIComponent(apiKey);
+        }
+
+        var badge = document.getElementById("httpStatusBadge");
+        var timeEl = document.getElementById("responseTime");
+        var output = document.getElementById("responseOutput");
+        var label = document.getElementById("outputLabel");
+
+        label.textContent = "Response";
+        badge.className = "badge badge-idle";
+        badge.textContent = "WAIT";
+        sendBtn.disabled = true;
+        var startMs = performance.now();
+
+        fetch(baseUrl + "/api/switch/toggle", {
+          method: "POST",
+          headers: headers,
+          body: body,
+        })
+          .then(function (r) {
+            timeEl.textContent =
+              Math.round(performance.now() - startMs) + " ms";
+            return r.text().then(function (raw) {
+              return { status: r.status, ok: r.ok, raw: raw };
+            });
+          })
+          .then(function (res) {
+            badge.className = res.ok ? "badge badge-ok" : "badge badge-err";
+            badge.textContent = "HTTP " + res.status;
+            output.textContent = formatResponseText(res.raw);
+            setConnectionStatus("online");
+            fetchLiveStates(false);
+          })
+          .catch(function (err) {
+            timeEl.textContent =
+              Math.round(performance.now() - startMs) + " ms";
+            badge.className = "badge badge-err";
+            badge.textContent = "ERR";
+            output.textContent = "Unreachable (" + err.message + ")";
+            setConnectionStatus("offline");
+          })
+          .finally(function () {
+            sendBtn.disabled = false;
+          });
+      }
+
+      function quickCardToggle(index) {
+        swIndexSelect.value = String(index);
+        sendToggleRequest("toggle", index);
+      }
+
+      function fetchLiveStates(manual) {
+        if (manual) {
+          refreshBtn.classList.add("spinning");
+        }
+
+        fetch(getBaseUrl() + "/api/switches", { cache: "no-store" })
+          .then(function (r) {
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            return r.json();
+          })
+          .then(function (d) {
+            setConnectionStatus("online");
+            if (!d || !Array.isArray(d.states)) return;
+            for (var i = 0; i < 4; i++) {
+              var card = document.getElementById("swCard" + i);
+              var nameEl = document.getElementById("swName" + i);
+              var badgeEl = document.getElementById("swBadge" + i);
+              var optEl = swIndexSelect.options[i];
+              if (d.names && d.names[i]) {
+                nameEl.textContent = d.names[i];
+                if (optEl) {
+                  optEl.textContent = i + " · " + d.names[i];
+                }
+              }
+              var isOn = !!d.states[i];
+              card.classList.toggle("on", isOn);
+              badgeEl.textContent = isOn ? "ON" : "OFF";
+            }
+          })
+          .catch(function () {
+            setConnectionStatus("offline");
+          })
+          .finally(function () {
+            if (manual) {
+              setTimeout(function () {
+                refreshBtn.classList.remove("spinning");
+              }, 350);
+            }
+          });
+      }
+
+      fetchLiveStates(false);
+      setInterval(function () {
+        fetchLiveStates(false);
+      }, 3000);
+    </script>
+  </body>
+</html>
