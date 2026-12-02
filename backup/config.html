@@ -3386,6 +3386,19 @@
               style="max-width: 220px"
             ></select>
           </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">Forceful Toggling</div>
+              <div class="setting-sub">
+                Allow manual Web UI or wall switch toggling during an active
+                automation until it concludes
+              </div>
+            </div>
+            <label class="sm-toggle">
+              <input type="checkbox" id="forcefulTogglingEnable" />
+              <span class="sm-toggle-track"></span>
+            </label>
+          </div>
           <div
             class="setting-sub"
             id="priorityValidation"
@@ -5051,6 +5064,10 @@
 
         if (panelId === "panel-admin-time") {
           loadTimeSettings();
+        }
+
+        if (panelId === "panel-admin-schedule-priority") {
+          loadSchedulePrioritySettings();
         }
 
         var sideItems = sidebar.querySelectorAll(".sidebar-item");
@@ -8276,6 +8293,8 @@
       function loadSchedulePrioritySettings() {
         ensurePrioritySelectOptions();
         setPriorityOrderInUi(DEFAULT_AUTOMATION_PRIORITY_ORDER);
+        var forceEl = document.getElementById("forcefulTogglingEnable");
+        if (forceEl) forceEl.checked = false;
         setPriorityValidationMessage("", false);
 
         apiGet("/api/admin/schedule-priority")
@@ -8289,12 +8308,15 @@
                   })
                 : DEFAULT_AUTOMATION_PRIORITY_ORDER;
             setPriorityOrderInUi(order);
+            if (forceEl) forceEl.checked = !!(d && d.forcefulToggling);
           })
           .catch(function () {});
       }
 
       function restoreDefaultSchedulePriority() {
         setPriorityOrderInUi(DEFAULT_AUTOMATION_PRIORITY_ORDER);
+        var forceEl = document.getElementById("forcefulTogglingEnable");
+        if (forceEl) forceEl.checked = false;
         setPriorityValidationMessage(
           "Default order restored. Click Save Priority Order to apply.",
           false,
@@ -8306,6 +8328,8 @@
         if (!order) {
           return;
         }
+        var forceEl = document.getElementById("forcefulTogglingEnable");
+        var forcefulToggling = !!(forceEl && forceEl.checked);
 
         showPasswordModal(
           "Enter admin credentials to save schedule priority order",
@@ -8313,7 +8337,10 @@
             apiPost(
               "/api/admin/schedule-priority",
               appendAdminCredentials(
-                "data=" + encodeURIComponent(JSON.stringify(order)),
+                "data=" +
+                  encodeURIComponent(JSON.stringify(order)) +
+                  "&forcefulToggling=" +
+                  forcefulToggling,
                 adminUser,
                 adminPass,
               ),
@@ -8321,12 +8348,12 @@
               .then(function (d) {
                 if (d.ok) {
                   setPriorityValidationMessage(
-                    "Priority order saved successfully!",
+                    "Priority settings saved successfully!",
                     false,
                   );
                 } else {
                   setPriorityValidationMessage(
-                    d.error || "Failed to save priority order",
+                    d.error || "Failed to save priority settings",
                     true,
                   );
                 }

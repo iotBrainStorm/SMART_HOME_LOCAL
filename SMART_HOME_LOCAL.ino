@@ -656,6 +656,9 @@ bool pendingAutomationAction[NUM_SWITCHES] = {false, false, false, false};
 bool pendingAutomationState[NUM_SWITCHES] = {false, false, false, false};
 uint8_t pendingAutomationSource[NUM_SWITCHES] = {
     AUTOMATION_TIMER, AUTOMATION_TIMER, AUTOMATION_TIMER, AUTOMATION_TIMER};
+bool forcefulToggling = false;
+uint32_t activeAutomationSig[NUM_SWITCHES][AUTOMATION_SOURCE_COUNT] = {{0}};
+uint32_t overrideAutomationSig[NUM_SWITCHES][AUTOMATION_SOURCE_COUNT] = {{0}};
 
 // Sunrise / Sunset
 int srMin = 0, ssMin = 0, lastCalcDay = -1;
@@ -1096,6 +1099,87 @@ void applyPendingAutomationActions() {
   }
 }
 
+uint32_t mixAutomationSig(uint32_t sig, uint32_t val) {
+  if (sig == 0)
+    sig = 2166136261UL;
+  sig ^= val;
+  sig *= 16777619UL;
+  return sig == 0 ? 1UL : sig;
+}
+
+void updateActiveAutomationSig(int sw, uint8_t source, uint32_t sig) {
+  if (sw < 0 || sw >= NUM_SWITCHES || source >= AUTOMATION_SOURCE_COUNT)
+    return;
+  if (lockSwState()) {
+    activeAutomationSig[sw][source] = sig;
+    // Clear override as soon as automation ends (0) or switches to a new rule/window
+    if (sig == 0 || overrideAutomationSig[sw][source] != sig) {
+      overrideAutomationSig[sw][source] = 0;
+    }
+    unlockSwState();
+  }
+}
+
+bool isAutomationOverridden(int sw, uint8_t source) {
+  if (!forcefulToggling)
+    return false;
+  if (sw < 0 || sw >= NUM_SWITCHES || source >= AUTOMATION_SOURCE_COUNT)
+    return false;
+  bool overridden = false;
+  if (lockSwState()) {
+    uint32_t activeSig = activeAutomationSig[sw][source];
+    overridden = (activeSig != 0 && overrideAutomationSig[sw][source] == activeSig);
+    unlockSwState();
+  }
+  return overridden;
+}
+
+void markManualAutomationOverride(int sw) {
+  if (!forcefulToggling)
+    return;
+  if (sw < 0 || sw >= NUM_SWITCHES)
+    return;
+  if (lockSwState()) {
+    for (int src = 0; src < AUTOMATION_SOURCE_COUNT; src++) {
+      if (activeAutomationSig[sw][src] != 0) {
+        overrideAutomationSig[sw][src] = activeAutomationSig[sw][src];
+      }
+    }
+    unlockSwState();
+  }
+}
+
+void clearAutomationOverride(int sw, int source = -1) {
+  if (lockSwState()) {
+    for (int i = 0; i < NUM_SWITCHES; i++) {
+      if (sw >= 0 && i != sw)
+        continue;
+      for (int src = 0; src < AUTOMATION_SOURCE_COUNT; src++) {
+        if (source >= 0 && src != source)
+          continue;
+        overrideAutomationSig[i][src] = 0;
+      }
+    }
+    unlockSwState();
+  }
+}
+
+bool hasActiveAutomation(int sw) {
+  if (sw < 0 || sw >= NUM_SWITCHES)
+    return false;
+  bool active = false;
+  if (lockSwState()) {
+    for (int src = 0; src < AUTOMATION_SOURCE_COUNT; src++) {
+      if (activeAutomationSig[sw][src] != 0) {
+        active = true;
+        break;
+      }
+    }
+    unlockSwState();
+  }
+  return active;
+}
+
 String generateRandomHexToken(size_t length) {
   const char hexChars[] = "0123456789abcdef";
   String token = "";
@@ -1282,6 +1366,7 @@ void loadAdminSettings() {
   for (int i = 0; i < AUTOMATION_SOURCE_COUNT; i++) {
     loadedPriority[i] = (uint8_t)prefs.getInt(("pr" + String(i)).c_str(), i);
   }
+  forcefulToggling = prefs.getBool("forceTog", false);
   loginEnabled = prefs.getBool("valLogEn", true);
   loginMode = prefs.getString("valLogMd", "sessional");
   loginMode.trim();
@@ -1599,10 +1684,13 @@ void clearStaticIpConfiguration() {
 
 void resetSchedulePriorityToDefault() {
   setDefaultAutomationPriorityOrder();
+  forcefulToggling = false;
+  clearAutomationOverride(-1, -1);
   prefs.begin("admin", false);
   for (int i = 0; i < AUTOMATION_SOURCE_COUNT; i++) {
     prefs.putInt(("pr" + String(i)).c_str(), automationPriorityOrder[i]);
   }
+  prefs.putBool("forceTog", false);
   prefs.end();
 }
 
@@ -2236,21 +2324,35 @@ void setRelayState(int index, bool state, const String &source) {
     return;
 
   bool changed = false;
+  bool blocked = false;
   if (lockSwState()) {
-    if (swState[index] != state) {
+    // When Forceful Toggling is disabled, ignore manual toggles while any automation is active
+    if (source != "automation" && !forcefulToggling) {
+      for (int src = 0; src < AUTOMATION_SOURCE_COUNT; src++) {
+        if (activeAutomationSig[index][src] != 0) {
+          blocked = true;
+          break;
+        }
+      }
+    }
+    if (!blocked && swState[index] != state) {
       swState[index] = state;
       changed = true;
     }
     unlockSwState();
   }
 
-  if (!changed)
+  if (blocked || !changed)
     return;
 
   digitalWrite(outPin[index], state ? HIGH : LOW);
 
   if (relayMode[index] == RELAY_MODE_REMEMBER)
     nvsRelayDirty[index] = true;
+
+  if (source != "automation") {
+    markManualAutomationOverride(index);
+  }
 }
 
 void setSwitch(int i, bool st) { setRelayState(i, st, "local"); }
@@ -2627,6 +2729,12 @@ void checkSchedules() {
         continue;
       }
 
+      uint32_t schedSig = 0;
+      bool hasSchedActive = false;
+      bool schedActiveTarget = false;
+      bool hasSchedEnd = false;
+      bool schedEndTarget = false;
+
       for (JsonObject o : sd.as<JsonArray>()) {
         if (!o["enabled"].as<bool>())
           continue;
@@ -2641,20 +2749,33 @@ void checkSchedules() {
           continue;
 
         String action = getScheduleActionValue(o, "on");
+        bool isOnAction = (action == "on");
         int fromMin = parseClockMinutes(getRecurringStartTime(o));
         int toMin = parseClockMinutes(getRecurringEndTime(o));
 
         // Active anywhere inside [fromMin, toMin) — works mid-window & after power cuts
         if (fromMin >= 0 && toMin > fromMin && curMin >= fromMin && curMin < toMin) {
-          queueAutomationAction(sw, action == "on", AUTOMATION_SCHEDULE);
+          uint32_t entryKey = ((uint32_t)fromMin << 16) | ((uint32_t)toMin << 1) | (isOnAction ? 1UL : 0UL);
+          schedSig = mixAutomationSig(schedSig, entryKey);
+          hasSchedActive = true;
+          schedActiveTarget = isOnAction;
         }
 
         // End of schedule window
         if (toMin >= 0 && curMin == toMin) {
-          queueAutomationAction(sw, action != "on", AUTOMATION_SCHEDULE);
+          hasSchedEnd = true;
+          schedEndTarget = !isOnAction;
         }
       }
       sd.clear();
+
+      updateActiveAutomationSig(sw, AUTOMATION_SCHEDULE, schedSig);
+      if (hasSchedEnd) {
+        queueAutomationAction(sw, schedEndTarget, AUTOMATION_SCHEDULE);
+      }
+      if (hasSchedActive && !isAutomationOverridden(sw, AUTOMATION_SCHEDULE)) {
+        queueAutomationAction(sw, schedActiveTarget, AUTOMATION_SCHEDULE);
+      }
     }
 
     // 2. FUTURE SCHEDULES
@@ -2675,6 +2796,12 @@ void checkSchedules() {
       JsonArray fa = fd.as<JsonArray>();
       bool mod = false;
 
+      uint32_t fschedSig = 0;
+      bool hasFutureActive = false;
+      bool futureActiveTarget = false;
+      bool hasFutureEnd = false;
+      bool futureEndTarget = false;
+
       for (int x = fa.size() - 1; x >= 0; x--) {
         JsonObject fo = fa[x];
         if (!fo["enabled"].as<bool>())
@@ -2685,7 +2812,8 @@ void checkSchedules() {
         // If the future schedule date has already passed during a long power cut, revert & remove it
         if (schedDate < todayDateStr) {
           String action = getScheduleActionValue(fo, "on");
-          queueAutomationAction(sw, action != "on", AUTOMATION_FUTURE_SCHEDULE);
+          hasFutureEnd = true;
+          futureEndTarget = (action != "on");
           fa.remove(x);
           mod = true;
           continue;
@@ -2695,6 +2823,7 @@ void checkSchedules() {
           continue;
 
         String action = getScheduleActionValue(fo, "on");
+        bool isOnAction = (action == "on");
         int fromMin = parseClockMinutes(getFutureStartTime(fo));
         int toMin = parseClockMinutes(getFutureEndTime(fo));
         bool removeEntry = false;
@@ -2702,17 +2831,21 @@ void checkSchedules() {
         if (toMin < 0) {
           // Legacy one-shot future schedule
           if (fromMin >= 0 && curMin >= fromMin) {
-            queueAutomationAction(sw, action == "on", AUTOMATION_FUTURE_SCHEDULE);
+            queueAutomationAction(sw, isOnAction, AUTOMATION_FUTURE_SCHEDULE);
             removeEntry = true;
           }
         } else {
           // Active anywhere inside [fromMin, toMin) — works if saved mid-window or after power cut
           if (fromMin >= 0 && curMin >= fromMin && curMin < toMin) {
-            queueAutomationAction(sw, action == "on", AUTOMATION_FUTURE_SCHEDULE);
+            uint32_t entryKey = ((uint32_t)fromMin << 16) | ((uint32_t)toMin << 1) | (isOnAction ? 1UL : 0UL);
+            fschedSig = mixAutomationSig(fschedSig, entryKey);
+            hasFutureActive = true;
+            futureActiveTarget = isOnAction;
           }
           // End of window (or if power came back right after toMin)
           if (curMin >= toMin) {
-            queueAutomationAction(sw, action != "on", AUTOMATION_FUTURE_SCHEDULE);
+            hasFutureEnd = true;
+            futureEndTarget = !isOnAction;
             removeEntry = true;
           }
         }
@@ -2721,6 +2854,14 @@ void checkSchedules() {
           fa.remove(x);
           mod = true;
         }
+      }
+
+      updateActiveAutomationSig(sw, AUTOMATION_FUTURE_SCHEDULE, fschedSig);
+      if (hasFutureEnd) {
+        queueAutomationAction(sw, futureEndTarget, AUTOMATION_FUTURE_SCHEDULE);
+      }
+      if (hasFutureActive && !isAutomationOverridden(sw, AUTOMATION_FUTURE_SCHEDULE)) {
+        queueAutomationAction(sw, futureActiveTarget, AUTOMATION_FUTURE_SCHEDULE);
       }
 
       if (mod) {
@@ -2791,6 +2932,9 @@ void checkSensors() {
     String sj = localPrefs.getString(("x" + String(sw)).c_str(), "");
     localPrefs.end();
 
+    // Temperature
+    uint32_t tempSig = 0;
+    bool tempTarget = false;
     if (ahtOk && !tj.isEmpty()) {
       JsonDocument d;
       if (!deserializeJson(d, tj) && d["enabled"].as<bool>()) {
@@ -2804,10 +2948,20 @@ void checkSensors() {
           act = abs(cTemp - d["value"].as<float>()) < 0.5f;
         else if (c == "between")
           act = cTemp >= d["min"].as<float>() && cTemp <= d["max"].as<float>();
-        if (act)
-          queueAutomationAction(sw, d["action"].as<String>() == "on", AUTOMATION_TEMPERATURE);
+        if (act) {
+          tempTarget = (d["action"].as<String>() == "on");
+          tempSig = tempTarget ? 1UL : 2UL;
+        }
       }
     }
+    updateActiveAutomationSig(sw, AUTOMATION_TEMPERATURE, tempSig);
+    if (tempSig != 0 && !isAutomationOverridden(sw, AUTOMATION_TEMPERATURE)) {
+      queueAutomationAction(sw, tempTarget, AUTOMATION_TEMPERATURE);
+    }
+
+    // Humidity
+    uint32_t humidSig = 0;
+    bool humidTarget = false;
     if (ahtOk && !hj.isEmpty()) {
       JsonDocument d;
       if (!deserializeJson(d, hj) && d["enabled"].as<bool>()) {
@@ -2821,10 +2975,20 @@ void checkSensors() {
           act = abs(cHum - d["value"].as<float>()) < 0.5f;
         else if (c == "between")
           act = cHum >= d["min"].as<float>() && cHum <= d["max"].as<float>();
-        if (act)
-          queueAutomationAction(sw, d["action"].as<String>() == "on", AUTOMATION_HUMIDITY);
+        if (act) {
+          humidTarget = (d["action"].as<String>() == "on");
+          humidSig = humidTarget ? 1UL : 2UL;
+        }
       }
     }
+    updateActiveAutomationSig(sw, AUTOMATION_HUMIDITY, humidSig);
+    if (humidSig != 0 && !isAutomationOverridden(sw, AUTOMATION_HUMIDITY)) {
+      queueAutomationAction(sw, humidTarget, AUTOMATION_HUMIDITY);
+    }
+
+    // Sunrise & Sunset
+    uint32_t sunSig = 0;
+    bool sunTarget = false;
     if (!sj.isEmpty() && locOk && timeSynced) {
       JsonDocument d;
       if (!deserializeJson(d, sj) && d["enabled"].as<bool>()) {
@@ -2848,10 +3012,16 @@ void checkSensors() {
             act = now >= ssTarget || now <= srTarget;
           else if (c == "between_sunrise_sunset")
             act = now >= srTarget && now <= ssTarget;
-          if (act)
-            queueAutomationAction(sw, d["action"].as<String>() == "on", AUTOMATION_SUN);
+          if (act) {
+            sunTarget = (d["action"].as<String>() == "on");
+            sunSig = sunTarget ? 1UL : 2UL;
+          }
         }
       }
+    }
+    updateActiveAutomationSig(sw, AUTOMATION_SUN, sunSig);
+    if (sunSig != 0 && !isAutomationOverridden(sw, AUTOMATION_SUN)) {
+      queueAutomationAction(sw, sunTarget, AUTOMATION_SUN);
     }
   }
 }
@@ -3881,8 +4051,12 @@ void setupWebServer() {
     if (!statusOnly) {
       setRelayState(idx, st, "api");
     }
+    bool actualState = readSwState(idx);
+    bool blocked = (!statusOnly && !forcefulToggling && hasActiveAutomation(idx) && actualState != st);
     req->send(200, "application/json",
-              "{\"ok\":true,\"index\":" + String(idx) + ",\"state\":" + String(st ? "true" : "false") + "}");
+              "{\"ok\":true,\"blocked\":" + String(blocked ? "true" : "false") +
+                  ",\"index\":" + String(idx) +
+                  ",\"state\":" + String(actualState ? "true" : "false") + "}");
   });
 
   server.on("/api/switches/names", HTTP_POST, [](AsyncWebServerRequest *req) {
@@ -4157,6 +4331,7 @@ void setupWebServer() {
       prefs.putString(("s" + String(sw)).c_str(), data);
       prefs.end();
       notifyStorage();
+      clearAutomationOverride(sw, AUTOMATION_SCHEDULE);
       lastCheckedMinute = -1;
       lastSchedCheck = 0;
       req->send(200, "application/json", "{\"ok\":true}");
@@ -4196,6 +4371,7 @@ void setupWebServer() {
       prefs.putString(("f" + String(sw)).c_str(), data);
       prefs.end();
       notifyStorage();
+      clearAutomationOverride(sw, AUTOMATION_FUTURE_SCHEDULE);
       lastCheckedMinute = -1;
       lastSchedCheck = 0;
       req->send(200, "application/json", "{\"ok\":true}");
@@ -4235,6 +4411,8 @@ void setupWebServer() {
       prefs.putString(("t" + String(sw)).c_str(), data);
       prefs.end();
       notifyStorage();
+      clearAutomationOverride(sw, AUTOMATION_TEMPERATURE);
+      lastSensorCheck = 0;
       req->send(200, "application/json", "{\"ok\":true}");
     });
 
@@ -4272,6 +4450,8 @@ void setupWebServer() {
       prefs.putString(("h" + String(sw)).c_str(), data);
       prefs.end();
       notifyStorage();
+      clearAutomationOverride(sw, AUTOMATION_HUMIDITY);
+      lastSensorCheck = 0;
       req->send(200, "application/json", "{\"ok\":true}");
     });
 
@@ -4313,6 +4493,8 @@ void setupWebServer() {
       prefs.putString(("x" + String(sw)).c_str(), data);
       prefs.end();
       notifyStorage();
+      clearAutomationOverride(sw, AUTOMATION_SUN);
+      lastSensorCheck = 0;
       req->send(200, "application/json", "{\"ok\":true}");
     });
 
@@ -4349,6 +4531,9 @@ void setupWebServer() {
       prefs.remove((String(prefix) + String(sw)).c_str());
       prefs.end();
       notifyStorage();
+      int clearSrc = (prefix == 't') ? AUTOMATION_TEMPERATURE : (prefix == 'h' ? AUTOMATION_HUMIDITY : AUTOMATION_SUN);
+      clearAutomationOverride(sw, clearSrc);
+      lastSensorCheck = 0;
       req->send(200, "application/json", "{\"ok\":true}");
     });
 
@@ -4897,6 +5082,7 @@ void setupWebServer() {
         arr.add(automationSourceKey(src));
         labels.add(automationSourceLabel(src));
       }
+      d["forcefulToggling"] = forcefulToggling;
       AsyncResponseStream *response = req->beginResponseStream("application/json");
       serializeJson(d, *response);
       req->send(response);
@@ -4933,10 +5119,21 @@ void setupWebServer() {
       }
       for (int i = 0; i < AUTOMATION_SOURCE_COUNT; i++)
         automationPriorityOrder[i] = newOrder[i];
+      bool prevForceful = forcefulToggling;
+      if (req->hasParam("forcefulToggling", true)) {
+        forcefulToggling = (req->getParam("forcefulToggling", true)->value() == "true");
+      }
       prefs.begin("admin", false);
       for (int i = 0; i < AUTOMATION_SOURCE_COUNT; i++)
         prefs.putInt(("pr" + String(i)).c_str(), automationPriorityOrder[i]);
+      prefs.putBool("forceTog", forcefulToggling);
       prefs.end();
+      if (prevForceful && !forcefulToggling) {
+        clearAutomationOverride(-1, -1);
+        lastCheckedMinute = -1;
+        lastSchedCheck = 0;
+        lastSensorCheck = 0;
+      }
       notifyStorage();
       req->send(200, "application/json", "{\"ok\":true}");
     });
@@ -5348,6 +5545,8 @@ void setupWebServer() {
         prio.add(automationSourceKey(automationPriorityOrder[i]));
       }
 
+      adm["forcefulToggling"] = forcefulToggling;
+
       JsonObject val = adm["validation"].to<JsonObject>();
       val["loginEnabled"] = loginEnabled;
       val["loginMode"] = loginMode;
@@ -5563,6 +5762,10 @@ void setupWebServer() {
                   }
                 }
               }
+            }
+
+            if (adm["forcefulToggling"].is<bool>()) {
+              localPrefs.putBool("forceTog", adm["forcefulToggling"].as<bool>());
             }
 
             if (adm["validation"].is<JsonObject>()) {
