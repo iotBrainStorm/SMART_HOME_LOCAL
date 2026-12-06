@@ -20,15 +20,15 @@
 #include <Wire.h>
 
 // PIN DEFINITIONS
-#define INPUT_SWITCH_1 34
-#define INPUT_SWITCH_2 35
-#define INPUT_SWITCH_3 36
-#define INPUT_SWITCH_4 39
+#define INPUT_SWITCH_1 36
+#define INPUT_SWITCH_2 39
+#define INPUT_SWITCH_3 34
+#define INPUT_SWITCH_4 35
 
-#define OUTPUT_SWITCH_1 18
+#define OUTPUT_SWITCH_1 23
 #define OUTPUT_SWITCH_2 19
-#define OUTPUT_SWITCH_3 23
-#define OUTPUT_SWITCH_4 5
+#define OUTPUT_SWITCH_3 18
+#define OUTPUT_SWITCH_4 25
 
 #define LED_PIN 16
 #define BUILTIN_LED_PIN 2
@@ -85,7 +85,7 @@ enum SwActionModeType : uint8_t {
 SwActionModeType swActionMode[NUM_SWITCHES] = {
     SW_ACTION_TOGGLE, SW_ACTION_TOGGLE, SW_ACTION_TOGGLE, SW_ACTION_TOGGLE};
 
-bool nvsRelayDirty[NUM_SWITCHES] = {false, false, false, false};
+volatile bool nvsRelayDirty[NUM_SWITCHES] = {false, false, false, false};
 
 // Timers - volatile (RAM only, lost on power cut)
 struct SwTimer {
@@ -813,9 +813,8 @@ void loadSwitchSettings() {
     }
 
     writeSwState(i, initialState);
-    // 1. Set HIGH/LOW latch FIRST, 2. Enable OUTPUT mode SECOND (zero flicker)
-    digitalWrite(outPin[i], initialState ? HIGH : LOW);
     pinMode(outPin[i], OUTPUT);
+    digitalWrite(outPin[i], initialState ? HIGH : LOW);
   }
   localPrefs.end();
 }
@@ -2356,6 +2355,18 @@ void setRelayState(int index, bool state, const String &source) {
 }
 
 void setSwitch(int i, bool st) { setRelayState(i, st, "local"); }
+
+void flushDirtyRelayStates() {
+  for (int i = 0; i < NUM_SWITCHES; i++) {
+    if (nvsRelayDirty[i]) {
+      nvsRelayDirty[i] = false;
+      Preferences localPrefs;
+      localPrefs.begin("sw", false);
+      localPrefs.putBool(("l" + String(i)).c_str(), readSwState(i));
+      localPrefs.end();
+    }
+  }
+}
 
 bool readCurrentLocalTime(struct tm *ti) {
   if (!ti)
@@ -4094,18 +4105,23 @@ void setupWebServer() {
   server.on("/api/switches/relay", HTTP_POST, [](AsyncWebServerRequest *req) {
     if (!requireUserVerification(req))
       return;
-    prefs.begin("sw", false);
+    Preferences localPrefs;
+    localPrefs.begin("sw", false);
     for (int i = 0; i < NUM_SWITCHES; i++) {
       String k = "relay" + String(i);
       if (req->hasParam(k, true)) {
         String modeStr = req->getParam(k, true)->value();
-        prefs.putString(("r" + String(i)).c_str(), modeStr);
-        if (modeStr == "on")
+        localPrefs.putString(("r" + String(i)).c_str(), modeStr);
+        if (modeStr == "on") {
           relayMode[i] = RELAY_MODE_ON;
-        else if (modeStr == "remember")
+        } else if (modeStr == "remember") {
           relayMode[i] = RELAY_MODE_REMEMBER;
-        else
+          // Immediately persist the current ON/OFF state so power loss remembers it
+          localPrefs.putBool(("l" + String(i)).c_str(), readSwState(i));
+          nvsRelayDirty[i] = false;
+        } else {
           relayMode[i] = RELAY_MODE_OFF;
+        }
       }
 
       String mk = "mode" + String(i);
@@ -4115,14 +4131,14 @@ void setupWebServer() {
         actStr.toLowerCase();
         if (actStr == "sync") {
           swActionMode[i] = SW_ACTION_SYNC;
-          prefs.putString(("m" + String(i)).c_str(), "sync");
+          localPrefs.putString(("m" + String(i)).c_str(), "sync");
         } else {
           swActionMode[i] = SW_ACTION_TOGGLE;
-          prefs.putString(("m" + String(i)).c_str(), "toggle");
+          localPrefs.putString(("m" + String(i)).c_str(), "toggle");
         }
       }
     }
-    prefs.end();
+    localPrefs.end();
     notifyStorage();
     req->send(200, "application/json", "{\"ok\":true}");
   });
@@ -6363,15 +6379,7 @@ void setup() {
 }
 
 void loop() {
-  for (int i = 0; i < NUM_SWITCHES; i++) {
-    if (nvsRelayDirty[i]) {
-      nvsRelayDirty[i] = false;
-      Preferences localPrefs;
-      localPrefs.begin("sw", false);
-      localPrefs.putBool(("l" + String(i)).c_str(), readSwState(i));
-      localPrefs.end();
-    }
-  }
+  flushDirtyRelayStates();
 
   // Silently refresh Wi-Fi sleep, web server, mDNS, and NTP whenever IP is obtained
   if (pendingWebServerRestart) {
@@ -6481,6 +6489,8 @@ void loop() {
     restartAt = millis() + 1500;
   }
 
-  if (restartFlag && (int32_t)(millis() - restartAt) >= 0)
+  if (restartFlag && (int32_t)(millis() - restartAt) >= 0) {
+    flushDirtyRelayStates();
     ESP.restart();
+  }
 }
