@@ -4553,6 +4553,120 @@ void setupWebServer() {
       req->send(200, "application/json", "{\"ok\":true}");
     });
 
+    server.on("/api/automations/all", HTTP_GET, [](AsyncWebServerRequest *req) {
+      if (ESP.getFreeHeap() < 16000) {
+        req->send(503, "application/json", "{\"ok\":false,\"error\":\"Low memory\"}");
+        return;
+      }
+
+      JsonDocument doc;
+      doc["ok"] = true;
+      doc["forcefulToggling"] = forcefulToggling;
+
+      // 1. Configured Priority Order
+      JsonArray prioArr = doc["priority"].to<JsonArray>();
+      for (int i = 0; i < AUTOMATION_SOURCE_COUNT; i++) {
+        prioArr.add(automationSourceKey(automationPriorityOrder[i]));
+      }
+
+      // 2. Active Timers
+      JsonArray timersArr = doc["timers"].to<JsonArray>();
+      unsigned long nowMs = millis();
+      for (int i = 0; i < NUM_SWITCHES; i++) {
+        if (!swTimers[i].active)
+          continue;
+        unsigned long remMs = 0;
+        if (swTimers[i].paused) {
+          remMs = swTimers[i].remainingMs;
+        } else {
+          int32_t diff = (int32_t)(swTimers[i].endMs - nowMs);
+          remMs = diff > 0 ? (unsigned long)diff : 0;
+        }
+        if (remMs == 0)
+          continue;
+        JsonObject t = timersArr.add<JsonObject>();
+        t["sw"] = i;
+        t["action"] = swTimers[i].targetState ? "on" : "off";
+        t["remainingMs"] = remMs;
+        t["remainingSec"] = (remMs + 999) / 1000;
+        t["paused"] = swTimers[i].paused;
+      }
+
+      // 3. Live Active / Overridden Flags per Switch
+      bool swActive[NUM_SWITCHES][AUTOMATION_SOURCE_COUNT] = {{false}};
+      bool swOverridden[NUM_SWITCHES][AUTOMATION_SOURCE_COUNT] = {{false}};
+      if (lockSwState()) {
+        for (int i = 0; i < NUM_SWITCHES; i++) {
+          for (int src = 0; src < AUTOMATION_SOURCE_COUNT; src++) {
+            uint32_t sig = activeAutomationSig[i][src];
+            swActive[i][src] = (sig != 0);
+            swOverridden[i][src] =
+                (forcefulToggling && sig != 0 && overrideAutomationSig[i][src] == sig);
+          }
+        }
+        unlockSwState();
+      }
+      JsonArray liveArr = doc["live"].to<JsonArray>();
+      for (int i = 0; i < NUM_SWITCHES; i++) {
+        JsonObject liveObj = liveArr.add<JsonObject>();
+        for (int src = 0; src < AUTOMATION_SOURCE_COUNT; src++) {
+          if (swActive[i][src]) {
+            liveObj[automationSourceKey(src)] = swOverridden[i][src] ? "overridden" : "active";
+          }
+        }
+      }
+
+      // 4. Schedules, Future Schedules & Sensors (single fast NVS pass)
+      Preferences pSched, pFuture, pSensor;
+      pSched.begin("sched", true);
+      pFuture.begin("fsched", true);
+      pSensor.begin("sensor", true);
+
+      JsonArray schedArr = doc["schedules"].to<JsonArray>();
+      JsonArray fschedArr = doc["futureSchedules"].to<JsonArray>();
+      JsonArray sensArr = doc["sensors"].to<JsonArray>();
+
+      const char *sKeys[3] = {"temp", "humid", "sun"};
+      const char sPrefixes[3] = {'t', 'h', 'x'};
+
+      for (int i = 0; i < NUM_SWITCHES; i++) {
+        JsonDocument tmp;
+
+        String sj = pSched.getString(("s" + String(i)).c_str(), "[]");
+        if (!deserializeJson(tmp, sj) && tmp.is<JsonArray>()) {
+          schedArr.add(tmp.as<JsonArray>());
+        } else {
+          schedArr.add<JsonArray>();
+        }
+
+        tmp.clear();
+        String fj = pFuture.getString(("f" + String(i)).c_str(), "[]");
+        if (!deserializeJson(tmp, fj) && tmp.is<JsonArray>()) {
+          fschedArr.add(tmp.as<JsonArray>());
+        } else {
+          fschedArr.add<JsonArray>();
+        }
+
+        JsonObject sObj = sensArr.add<JsonObject>();
+        for (int k = 0; k < 3; k++) {
+          String raw = pSensor.getString((String(sPrefixes[k]) + String(i)).c_str(), "");
+          tmp.clear();
+          if (!raw.isEmpty() && !deserializeJson(tmp, raw) && tmp.is<JsonObject>()) {
+            sObj[sKeys[k]] = tmp.as<JsonObject>();
+          }
+        }
+      }
+
+      pSched.end();
+      pFuture.end();
+      pSensor.end();
+
+      AsyncResponseStream *response = req->beginResponseStream("application/json");
+      response->addHeader("Cache-Control", "no-store");
+      serializeJson(doc, *response);
+      req->send(response);
+    });
+
     server.on("/api/wifi/status", HTTP_GET, [](AsyncWebServerRequest *req) {
       JsonDocument d;
       bool connected = (WiFi.status() == WL_CONNECTED);

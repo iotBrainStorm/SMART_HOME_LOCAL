@@ -1230,6 +1230,269 @@
         font-size: 0.78rem;
       }
 
+      /* ── Collapsible Automation Section & Badges ── */
+      .auto-list-section {
+        margin-top: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.02);
+        overflow: hidden;
+      }
+
+      .auto-list-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 14px;
+        background: rgba(255, 255, 255, 0.03);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      .auto-list-header-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: #e2e8f0;
+      }
+
+      .auto-count-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 22px;
+        height: 20px;
+        padding: 0 7px;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: rgba(37, 99, 235, 0.2);
+        color: #60a5fa;
+      }
+
+      .auto-list-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .auto-toggle-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 11px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.05);
+        color: #cbd5e1;
+        font-size: 0.74rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+
+      .auto-toggle-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+      }
+
+      .auto-toggle-btn svg {
+        width: 13px;
+        height: 13px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.2;
+        transition: transform 0.2s ease;
+      }
+
+      .auto-toggle-btn.expanded svg.chevron {
+        transform: rotate(180deg);
+      }
+
+      .auto-list-section .automation-list {
+        margin-top: 0;
+        padding: 12px;
+      }
+
+      .auto-badges-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 6px;
+      }
+
+      .auto-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.25px;
+        text-transform: uppercase;
+      }
+
+      .pill-prio {
+        background: rgba(139, 92, 246, 0.18);
+        color: #c4b5fd;
+        border: 1px solid rgba(139, 92, 246, 0.3);
+      }
+      .pill-type {
+        background: rgba(37, 99, 235, 0.16);
+        color: #93c5fd;
+      }
+      .pill-device {
+        background: rgba(14, 165, 233, 0.15);
+        color: #7dd3fc;
+      }
+      .pill-on {
+        background: rgba(34, 197, 94, 0.16);
+        color: #4ade80;
+      }
+      .pill-off {
+        background: rgba(239, 68, 68, 0.15);
+        color: #fca5a5;
+      }
+      .pill-enabled {
+        background: rgba(16, 185, 129, 0.14);
+        color: #34d399;
+      }
+      .pill-disabled {
+        background: rgba(148, 163, 184, 0.14);
+        color: #94a3b8;
+      }
+      .pill-paused {
+        background: rgba(245, 158, 11, 0.18);
+        color: #fbbf24;
+      }
+      .pill-live {
+        background: rgba(34, 197, 94, 0.24);
+        color: #86efac;
+        border: 1px solid rgba(74, 222, 128, 0.45);
+      }
+      .pill-overridden {
+        background: rgba(245, 158, 11, 0.2);
+        color: #fcd34d;
+        border: 1px solid rgba(251, 191, 36, 0.4);
+      }
+
+      /* ── All Automations Overview ── */
+      .all-auto-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .all-auto-stat {
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 12px;
+        padding: 11px 14px;
+      }
+
+      .all-auto-stat-label {
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #64748b;
+        font-weight: 600;
+      }
+
+      .all-auto-stat-val {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #e2e8f0;
+        margin-top: 3px;
+      }
+
+      .all-auto-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+
+      .auto-seg-control {
+        display: inline-flex;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        padding: 3px;
+        gap: 3px;
+      }
+
+      .auto-seg-btn {
+        padding: 7px 14px;
+        border: none;
+        border-radius: 7px;
+        background: transparent;
+        color: #94a3b8;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+
+      .auto-seg-btn.active {
+        background: #2563eb;
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+      }
+
+      .auto-group-card {
+        background: rgba(255, 255, 255, 0.025);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 14px;
+        margin-bottom: 12px;
+        overflow: hidden;
+      }
+
+      .auto-group-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 11px 14px;
+        background: rgba(255, 255, 255, 0.035);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      .auto-group-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #e2e8f0;
+      }
+
+      .auto-group-body {
+        padding: 10px 12px;
+      }
+
+      .auto-group-empty {
+        font-size: 0.76rem;
+        color: #64748b;
+        padding: 6px 4px;
+      }
+
+      @media (max-width: 600px) {
+        .all-auto-stats {
+          grid-template-columns: 1fr;
+        }
+        .auto-list-header {
+          flex-wrap: wrap;
+        }
+      }
+
       /* ── Day Pills ── */
       .day-pills {
         display: flex;
@@ -1975,6 +2238,99 @@
         </div>
 
         <!-- ═══════════ AUTOMATION ═══════════ -->
+
+        <!-- All Automations -->
+        <div class="panel" id="panel-auto-all">
+          <div class="panel-title with-action">
+            <span>All Automations</span>
+            <div style="display: flex; align-items: center; gap: 8px">
+              <button
+                type="button"
+                class="cfg-btn cfg-btn-secondary"
+                style="padding: 6px 11px; font-size: 0.74rem"
+                onclick="openSchedulePriorityFromAuto()"
+              >
+                Priority Setup
+              </button>
+              <button
+                type="button"
+                class="cfg-icon-btn"
+                onclick="refreshAllAutomations()"
+                title="Refresh all automations"
+                aria-label="Refresh all automations"
+              >
+                <svg viewBox="0 0 24 24">
+                  <path d="M1 4v6h6" />
+                  <path d="M23 20v-6h-6" />
+                  <path
+                    d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="all-auto-stats" id="allAutoStats">
+            <div class="all-auto-stat">
+              <div class="all-auto-stat-label">Total Rules</div>
+              <div class="all-auto-stat-val" id="statTotalAuto">0</div>
+            </div>
+            <div class="all-auto-stat">
+              <div class="all-auto-stat-label">Active / Enabled</div>
+              <div
+                class="all-auto-stat-val"
+                id="statEnabledAuto"
+                style="color: #4ade80"
+              >
+                0
+              </div>
+            </div>
+            <div class="all-auto-stat">
+              <div class="all-auto-stat-label">Manual Override</div>
+              <div
+                class="all-auto-stat-val"
+                id="statForcefulMode"
+                style="font-size: 0.88rem; color: #60a5fa"
+              >
+                --
+              </div>
+            </div>
+          </div>
+
+          <div class="all-auto-toolbar">
+            <div class="auto-seg-control">
+              <button
+                type="button"
+                class="auto-seg-btn active"
+                id="allAutoViewDevice"
+                onclick="setAllAutoViewMode('device')"
+              >
+                Device Wise
+              </button>
+              <button
+                type="button"
+                class="auto-seg-btn"
+                id="allAutoViewPriority"
+                onclick="setAllAutoViewMode('priority')"
+              >
+                Priority Wise
+              </button>
+            </div>
+
+            <select
+              class="cfg-input"
+              id="allAutoFilterSelect"
+              style="max-width: 175px; padding: 7px 12px; font-size: 0.78rem"
+              onchange="setAllAutoFilter(this.value)"
+            >
+              <option value="all">Show: All Rules</option>
+              <option value="enabled">Show: Enabled Only</option>
+            </select>
+          </div>
+
+          <div id="allAutomationsContainer"></div>
+        </div>
+
         <!-- Add Timer -->
         <div class="panel" id="panel-auto-timer">
           <div class="panel-title">Add Timer</div>
@@ -2048,19 +2404,41 @@
               justify-content: flex-end;
             "
           >
-            <button
-              id="refreshTimersBtn"
-              class="cfg-btn cfg-btn-secondary"
-              onclick="loadTimerList()"
-            >
-              Refresh Timers
-            </button>
             <button id="setTimerBtn" class="cfg-btn cfg-btn-primary">
               Set Timer
             </button>
           </div>
 
-          <div id="timerList" class="automation-list active"></div>
+          <div class="auto-list-section">
+            <div class="auto-list-header">
+              <div class="auto-list-header-left">
+                <span>Active Timers</span>
+                <span class="auto-count-badge" id="timerListCount">0</span>
+              </div>
+              <div class="auto-list-header-actions">
+                <button
+                  type="button"
+                  class="auto-toggle-btn"
+                  onclick="refreshAllAutomations()"
+                  title="Refresh"
+                >
+                  Refresh
+                </button>
+                <button
+                  type="button"
+                  id="toggleTimerListBtn"
+                  class="auto-toggle-btn expanded"
+                  onclick="toggleAutoSection('timerList', 'toggleTimerListBtn')"
+                >
+                  <span>Hide</span>
+                  <svg class="chevron" viewBox="0 0 24 24">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div id="timerList" class="automation-list active"></div>
+          </div>
         </div>
 
         <!-- Set Schedule -->
@@ -2094,15 +2472,15 @@
 
           <div
             style="
-              margin-bottom: 16px;
+              margin-bottom: 12px;
               display: flex;
               gap: 10px;
               flex-wrap: wrap;
-              justify-content: space-between;
+              justify-content: flex-start;
             "
           >
             <button
-              class="cfg-btn cfg-btn-secondary"
+              class="cfg-btn cfg-btn-primary"
               onclick="handleAddScheduleClick()"
               style="display: inline-flex; align-items: center; gap: 6px"
             >
@@ -2121,28 +2499,26 @@
               </svg>
               Add Schedule
             </button>
-            <button
-              id="showSchedulesBtn"
-              class="cfg-btn cfg-btn-secondary"
-              onclick="toggleScheduleList()"
-            >
-              Show Schedules
-            </button>
           </div>
 
-          <div id="scheduleContainer" style="display: none">
-            <!-- Dynamic schedules will be added here -->
-          </div>
+          <div id="scheduleContainer" style="display: none"></div>
 
           <div
             id="scheduleSaveActions"
             style="
-              margin-top: 16px;
+              margin-top: 12px;
               display: none;
               gap: 10px;
               justify-content: flex-end;
             "
           >
+            <button
+              type="button"
+              class="cfg-btn cfg-btn-secondary"
+              onclick="cancelScheduleEdit()"
+            >
+              Cancel
+            </button>
             <button class="cfg-btn cfg-btn-primary" onclick="saveSchedules()">
               Save Schedule
             </button>
@@ -2150,7 +2526,37 @@
 
           <div id="scheduleValidation"></div>
 
-          <div id="scheduleList" class="automation-list"></div>
+          <div class="auto-list-section">
+            <div class="auto-list-header">
+              <div class="auto-list-header-left">
+                <span>Saved Schedules</span>
+                <span class="auto-count-badge" id="scheduleListCount">0</span>
+              </div>
+              <div class="auto-list-header-actions">
+                <button
+                  type="button"
+                  class="auto-toggle-btn"
+                  onclick="refreshAllAutomations()"
+                >
+                  Refresh
+                </button>
+                <button
+                  type="button"
+                  id="showSchedulesBtn"
+                  class="auto-toggle-btn expanded"
+                  onclick="
+                    toggleAutoSection('scheduleList', 'showSchedulesBtn')
+                  "
+                >
+                  <span>Hide</span>
+                  <svg class="chevron" viewBox="0 0 24 24">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div id="scheduleList" class="automation-list active"></div>
+          </div>
         </div>
 
         <!-- Set Future Schedule -->
@@ -2184,15 +2590,15 @@
 
           <div
             style="
-              margin-bottom: 16px;
+              margin-bottom: 12px;
               display: flex;
               gap: 10px;
               flex-wrap: wrap;
-              justify-content: space-between;
+              justify-content: flex-start;
             "
           >
             <button
-              class="cfg-btn cfg-btn-secondary"
+              class="cfg-btn cfg-btn-primary"
               onclick="handleAddFutureScheduleClick()"
               style="display: inline-flex; align-items: center; gap: 6px"
             >
@@ -2211,28 +2617,26 @@
               </svg>
               Add Future Schedule
             </button>
-            <button
-              id="showFutureSchedulesBtn"
-              class="cfg-btn cfg-btn-secondary"
-              onclick="toggleFutureScheduleList()"
-            >
-              Show Future Schedules
-            </button>
           </div>
 
-          <div id="futureScheduleContainer" style="display: none">
-            <!-- Dynamic future schedules will be added here -->
-          </div>
+          <div id="futureScheduleContainer" style="display: none"></div>
 
           <div
             id="futureScheduleSaveActions"
             style="
-              margin-top: 16px;
+              margin-top: 12px;
               display: none;
               gap: 10px;
               justify-content: flex-end;
             "
           >
+            <button
+              type="button"
+              class="cfg-btn cfg-btn-secondary"
+              onclick="cancelFutureScheduleEdit()"
+            >
+              Cancel
+            </button>
             <button
               class="cfg-btn cfg-btn-primary"
               onclick="saveFutureSchedules()"
@@ -2243,7 +2647,42 @@
 
           <div id="futureScheduleValidation"></div>
 
-          <div id="futureScheduleList" class="automation-list"></div>
+          <div class="auto-list-section">
+            <div class="auto-list-header">
+              <div class="auto-list-header-left">
+                <span>Saved Future Schedules</span>
+                <span class="auto-count-badge" id="futureScheduleListCount"
+                  >0</span
+                >
+              </div>
+              <div class="auto-list-header-actions">
+                <button
+                  type="button"
+                  class="auto-toggle-btn"
+                  onclick="refreshAllAutomations()"
+                >
+                  Refresh
+                </button>
+                <button
+                  type="button"
+                  id="showFutureSchedulesBtn"
+                  class="auto-toggle-btn expanded"
+                  onclick="
+                    toggleAutoSection(
+                      'futureScheduleList',
+                      'showFutureSchedulesBtn',
+                    )
+                  "
+                >
+                  <span>Hide</span>
+                  <svg class="chevron" viewBox="0 0 24 24">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div id="futureScheduleList" class="automation-list active"></div>
+          </div>
         </div>
 
         <!-- Sensor Control Main -->
@@ -2281,25 +2720,40 @@
             </svg>
           </div>
 
-          <div
-            style="
-              margin-top: 16px;
-              display: flex;
-              gap: 10px;
-              flex-wrap: wrap;
-              justify-content: flex-end;
-            "
-          >
-            <button
-              id="showSensorAutomationsBtn"
-              class="cfg-btn cfg-btn-secondary"
-              onclick="toggleSensorAutomationList()"
-            >
-              Show Automations
-            </button>
+          <div class="auto-list-section">
+            <div class="auto-list-header">
+              <div class="auto-list-header-left">
+                <span>Saved Sensor Automations</span>
+                <span class="auto-count-badge" id="sensorListCount">0</span>
+              </div>
+              <div class="auto-list-header-actions">
+                <button
+                  type="button"
+                  class="auto-toggle-btn"
+                  onclick="refreshAllAutomations()"
+                >
+                  Refresh
+                </button>
+                <button
+                  type="button"
+                  id="showSensorAutomationsBtn"
+                  class="auto-toggle-btn expanded"
+                  onclick="
+                    toggleAutoSection(
+                      'sensorAutomationList',
+                      'showSensorAutomationsBtn',
+                    )
+                  "
+                >
+                  <span>Hide</span>
+                  <svg class="chevron" viewBox="0 0 24 24">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div id="sensorAutomationList" class="automation-list active"></div>
           </div>
-
-          <div id="sensorAutomationList" class="automation-list"></div>
         </div>
 
         <!-- Temperature Control -->
@@ -4882,6 +5336,7 @@
           { label: "Relay State", panel: "panel-sw-relay" },
         ],
         automation: [
+          { label: "All Automations", panel: "panel-auto-all" },
           { label: "Add Timer", panel: "panel-auto-timer" },
           { label: "Set Schedule", panel: "panel-auto-schedule" },
           { label: "Future Schedule", panel: "panel-auto-future" },
@@ -5014,7 +5469,18 @@
           cancelActiveResetBootFlow();
         }
 
-        if (panelId === "panel-auto-timer") {
+        var isAutoOverviewOrList =
+          panelId === "panel-auto-all" ||
+          panelId === "panel-auto-timer" ||
+          panelId === "panel-auto-schedule" ||
+          panelId === "panel-auto-future" ||
+          panelId === "panel-auto-sensor";
+
+        if (isAutoOverviewOrList && typeof fetchAllAutomations === "function") {
+          fetchAllAutomations(false);
+        }
+
+        if (panelId === "panel-auto-timer" || panelId === "panel-auto-all") {
           startTimerRealtimeFeed();
         } else {
           stopTimerRealtimeFeed();
@@ -5168,33 +5634,23 @@
 
         // Just toggle the UI state to 'visible', the staggered init handles the fetches
         if (panelToShow === "panel-auto-schedule") {
-          setAutomationListVisibility(
-            "scheduleList",
-            "showSchedulesBtn",
-            true,
-            "Show Schedules",
-            "Hide Schedules",
-          );
+          setAutoSectionVisible("scheduleList", "showSchedulesBtn", true);
         } else if (panelToShow === "panel-auto-future") {
-          setAutomationListVisibility(
+          setAutoSectionVisible(
             "futureScheduleList",
             "showFutureSchedulesBtn",
             true,
-            "Show Future Schedules",
-            "Hide Future Schedules",
           );
         } else if (panelToShow === "panel-auto-sensor") {
-          setAutomationListVisibility(
+          setAutoSectionVisible(
             "sensorAutomationList",
             "showSensorAutomationsBtn",
             true,
-            "Show Automations",
-            "Hide Automations",
           );
+        } else if (panelToShow === "panel-auto-timer") {
+          setAutoSectionVisible("timerList", "toggleTimerListBtn", true);
         }
       }
-
-      applyDeepLinkFromQuery();
 
       /* ══════════════════════════════════════════════════════════════
          ICON PICKER MODAL
@@ -5325,6 +5781,8 @@
         }
 
         updateSwitchSelectLabels();
+        if (typeof renderAllAutomationViews === "function" && autoCache.loaded)
+          renderAllAutomationViews();
       }
 
       function openIconPicker(switchIndex) {
@@ -5403,6 +5861,604 @@
       var scheduleSaveRequested = false;
       var futureScheduleSaveRequested = false;
 
+      /* ══════════════════════════════════════════════════════════════
+         UNIFIED FAST AUTOMATION CACHE + ALL AUTOMATIONS ENGINE
+      ══════════════════════════════════════════════════════════════ */
+      var autoCache = {
+        loaded: false,
+        loadingPromise: null,
+        lastFetchedAt: 0,
+        priority: [
+          "timer",
+          "schedule",
+          "future",
+          "temperature",
+          "humidity",
+          "sun",
+        ],
+        forcefulToggling: false,
+        timers: [],
+        schedules: [[], [], [], []],
+        futureSchedules: [[], [], [], []],
+        sensors: [{}, {}, {}, {}],
+        live: [{}, {}, {}, {}],
+      };
+
+      var allAutoViewMode = "device"; // "device" | "priority"
+      var allAutoFilterMode = "all"; // "all" | "enabled"
+      var timerResyncTickCount = 0;
+
+      function formatCountdownHMS(totalSec) {
+        var s = Math.max(0, parseInt(totalSec, 10) || 0);
+        var h = Math.floor(s / 3600);
+        var m = Math.floor((s % 3600) / 60);
+        var sec = s % 60;
+        var parts = [];
+        if (h > 0) parts.push(String(h).padStart(2, "0") + "h");
+        if (m > 0 || h > 0) parts.push(String(m).padStart(2, "0") + "m");
+        parts.push(String(sec).padStart(2, "0") + "s");
+        return parts.join(" ");
+      }
+
+      function getLiveTimerRemainingSec(timer) {
+        if (!timer) return 0;
+        var baseMs = parseInt(timer.remainingMs, 10);
+        if (!isFinite(baseMs)) {
+          baseMs = (parseInt(timer.remainingSec, 10) || 0) * 1000;
+        }
+        if (timer.paused) {
+          return Math.max(0, Math.ceil(baseMs / 1000));
+        }
+        var elapsed = Math.max(
+          0,
+          Date.now() - (timer._fetchedAt || Date.now()),
+        );
+        return Math.max(0, Math.ceil((baseMs - elapsed) / 1000));
+      }
+
+      function setAutoSectionVisible(listId, btnId, visible) {
+        var list = document.getElementById(listId);
+        var btn = document.getElementById(btnId);
+        if (!list) return false;
+        list.classList.toggle("active", !!visible);
+        if (btn) {
+          btn.classList.toggle("expanded", !!visible);
+          var labelSpan = btn.querySelector("span");
+          if (labelSpan) labelSpan.textContent = visible ? "Hide" : "Show";
+        }
+        return !!visible;
+      }
+
+      function toggleAutoSection(listId, btnId) {
+        var list = document.getElementById(listId);
+        if (!list) return;
+        var nextVisible = !list.classList.contains("active");
+        if (nextVisible) {
+          if (listId === "scheduleList") {
+            setScheduleEditorVisible(false);
+            document.getElementById("scheduleValidation").innerHTML = "";
+          } else if (listId === "futureScheduleList") {
+            setFutureScheduleEditorVisible(false);
+            document.getElementById("futureScheduleValidation").innerHTML = "";
+          }
+        }
+        setAutoSectionVisible(listId, btnId, nextVisible);
+        // Instant render from cache; only fetch if never loaded
+        if (nextVisible && !autoCache.loaded) {
+          fetchAllAutomations(false);
+        }
+      }
+
+      function updateAutomationCountBadges() {
+        var tEl = document.getElementById("timerListCount");
+        var sEl = document.getElementById("scheduleListCount");
+        var fEl = document.getElementById("futureScheduleListCount");
+        var snEl = document.getElementById("sensorListCount");
+        if (tEl) tEl.textContent = String(timerListCache.length);
+        if (sEl) sEl.textContent = String(scheduleListCache.length);
+        if (fEl) fEl.textContent = String(futureScheduleListCache.length);
+        if (snEl) snEl.textContent = String(sensorAutomationListCache.length);
+      }
+
+      function rebuildFlatAutomationCaches() {
+        var now = autoCache.lastFetchedAt || Date.now();
+
+        timerListCache = (autoCache.timers || [])
+          .map(function (t) {
+            return Object.assign({}, t, { _fetchedAt: now });
+          })
+          .sort(function (a, b) {
+            return (parseInt(a.sw, 10) || 0) - (parseInt(b.sw, 10) || 0);
+          });
+
+        scheduleListCache = [];
+        for (var sw = 0; sw < 4; sw++) {
+          var sArr = Array.isArray(autoCache.schedules[sw])
+            ? autoCache.schedules[sw]
+            : [];
+          sArr.forEach(function (item, idx) {
+            scheduleListCache.push({ sw: sw, index: idx, data: item });
+          });
+        }
+
+        futureScheduleListCache = [];
+        for (var fsw = 0; fsw < 4; fsw++) {
+          var fArr = Array.isArray(autoCache.futureSchedules[fsw])
+            ? autoCache.futureSchedules[fsw]
+            : [];
+          fArr.forEach(function (item, idx) {
+            futureScheduleListCache.push({ sw: fsw, index: idx, data: item });
+          });
+        }
+
+        sensorAutomationListCache = [];
+        var sTypes = ["temp", "humid", "sun"];
+        for (var ssw = 0; ssw < 4; ssw++) {
+          var sObj = autoCache.sensors[ssw] || {};
+          sTypes.forEach(function (t) {
+            if (hasSensorAutomationData(sObj[t])) {
+              sensorAutomationListCache.push({
+                sw: ssw,
+                type: t,
+                data: sObj[t],
+              });
+            }
+          });
+        }
+
+        updateAutomationCountBadges();
+      }
+
+      function renderAllAutomationViews() {
+        renderTimerList(timerListCache);
+        renderScheduleList(scheduleListCache);
+        renderFutureScheduleList(futureScheduleListCache);
+        renderSensorAutomationList(sensorAutomationListCache);
+        renderAllAutomations();
+      }
+
+      function fetchAllAutomations(force) {
+        var isFresh =
+          autoCache.loaded && Date.now() - autoCache.lastFetchedAt < 4000;
+        if (!force && isFresh) {
+          renderAllAutomationViews();
+          return Promise.resolve(autoCache);
+        }
+        if (autoCache.loadingPromise) {
+          return autoCache.loadingPromise;
+        }
+
+        if (!autoCache.loaded) {
+          var allCont = document.getElementById("allAutomationsContainer");
+          if (allCont && !allCont.innerHTML.trim()) {
+            allCont.innerHTML =
+              '<div class="automation-empty">Loading automations...</div>';
+          }
+        }
+
+        autoCache.loadingPromise = apiGet("/api/automations/all")
+          .then(function (d) {
+            autoCache.loadingPromise = null;
+            if (!d || d.ok === false) return autoCache;
+            autoCache.loaded = true;
+            autoCache.lastFetchedAt = Date.now();
+            autoCache.priority =
+              Array.isArray(d.priority) && d.priority.length === 6
+                ? d.priority
+                : DEFAULT_AUTOMATION_PRIORITY_ORDER.slice();
+            autoCache.forcefulToggling = !!d.forcefulToggling;
+            autoCache.timers = Array.isArray(d.timers) ? d.timers : [];
+            autoCache.schedules = Array.isArray(d.schedules)
+              ? d.schedules
+              : [[], [], [], []];
+            autoCache.futureSchedules = Array.isArray(d.futureSchedules)
+              ? d.futureSchedules
+              : [[], [], [], []];
+            autoCache.sensors = Array.isArray(d.sensors)
+              ? d.sensors
+              : [{}, {}, {}, {}];
+            autoCache.live = Array.isArray(d.live) ? d.live : [{}, {}, {}, {}];
+
+            rebuildFlatAutomationCaches();
+            renderAllAutomationViews();
+            return autoCache;
+          })
+          .catch(function () {
+            autoCache.loadingPromise = null;
+            if (!autoCache.loaded) {
+              var allCont = document.getElementById("allAutomationsContainer");
+              if (allCont) {
+                allCont.innerHTML =
+                  '<div class="automation-empty">Unable to load automations right now.</div>';
+              }
+            }
+            return autoCache;
+          });
+
+        return autoCache.loadingPromise;
+      }
+
+      function refreshAllAutomations() {
+        return fetchAllAutomations(true);
+      }
+
+      function openSchedulePriorityFromAuto() {
+        tabs.forEach(function (t) {
+          t.classList.toggle("active", t.getAttribute("data-tab") === "admin");
+        });
+        currentTab = "admin";
+        buildSidebar("admin");
+        activatePanel("panel-admin-schedule-priority", "admin");
+      }
+
+      function setAllAutoViewMode(mode) {
+        allAutoViewMode = mode === "priority" ? "priority" : "device";
+        var devBtn = document.getElementById("allAutoViewDevice");
+        var prioBtn = document.getElementById("allAutoViewPriority");
+        if (devBtn)
+          devBtn.classList.toggle("active", allAutoViewMode === "device");
+        if (prioBtn)
+          prioBtn.classList.toggle("active", allAutoViewMode === "priority");
+        renderAllAutomations();
+      }
+
+      function setAllAutoFilter(val) {
+        allAutoFilterMode = val === "enabled" ? "enabled" : "all";
+        renderAllAutomations();
+      }
+
+      function getPriorityRankForSource(sourceKey) {
+        var idx = autoCache.priority.indexOf(sourceKey);
+        return idx >= 0 ? idx + 1 : 99;
+      }
+
+      function getSourceDisplayName(sourceKey) {
+        var map = {
+          timer: "Timer",
+          schedule: "Schedule",
+          future: "Future Schedule",
+          temperature: "Temperature",
+          humidity: "Humidity",
+          sun: "Sunrise & Sunset",
+        };
+        return map[sourceKey] || sourceKey;
+      }
+
+      function buildAllAutomationEntries() {
+        var entries = [];
+
+        // 1. Timers
+        timerListCache.forEach(function (t) {
+          var sw = parseInt(t.sw, 10) || 0;
+          var remSec = getLiveTimerRemainingSec(t);
+          entries.push({
+            sw: sw,
+            sourceKey: "timer",
+            rank: getPriorityRankForSource("timer"),
+            enabled: true,
+            paused: !!t.paused,
+            liveState: t.paused ? "paused" : "running",
+            action: t.action === "on" ? "on" : "off",
+            timerSw: sw,
+            details: "Countdown: " + formatCountdownHMS(remSec),
+            actionsHtml:
+              '<button class="cfg-btn cfg-btn-secondary" style="padding:5px 10px;font-size:0.74rem" onclick="editTimer(' +
+              sw +
+              ')">Edit</button>' +
+              '<button class="cfg-btn cfg-btn-secondary" style="padding:5px 10px;font-size:0.74rem" onclick="' +
+              (t.paused ? "resumeTimer(" : "pauseTimer(") +
+              sw +
+              ')">' +
+              (t.paused ? "Resume" : "Pause") +
+              "</button>" +
+              '<button class="cfg-btn cfg-btn-danger" style="padding:5px 10px;font-size:0.74rem" onclick="removeTimer(' +
+              sw +
+              ')">Remove</button>',
+          });
+        });
+
+        // 2. Recurring Schedules
+        scheduleListCache.forEach(function (entry) {
+          var s = normalizeScheduleRecord(entry.data);
+          var liveState =
+            (autoCache.live[entry.sw] && autoCache.live[entry.sw].schedule) ||
+            "";
+          entries.push({
+            sw: entry.sw,
+            sourceKey: "schedule",
+            rank: getPriorityRankForSource("schedule"),
+            enabled: s.enabled,
+            liveState: s.enabled ? liveState : "",
+            action: s.action,
+            details:
+              (s.fromTime || "--:--") +
+              " to " +
+              (s.toTime || "--:--") +
+              "  •  " +
+              formatScheduleDays(s.days),
+            actionsHtml:
+              '<button class="cfg-btn cfg-btn-secondary" style="padding:5px 10px;font-size:0.74rem" onclick="editSchedule(' +
+              entry.sw +
+              "," +
+              entry.index +
+              ')">Edit</button>' +
+              '<button class="cfg-btn cfg-btn-danger" style="padding:5px 10px;font-size:0.74rem" onclick="removeSchedule(' +
+              entry.sw +
+              "," +
+              entry.index +
+              ')">Remove</button>',
+          });
+        });
+
+        // 3. Future Schedules
+        futureScheduleListCache.forEach(function (entry) {
+          var f = normalizeFutureScheduleRecord(entry.data);
+          var liveState =
+            (autoCache.live[entry.sw] && autoCache.live[entry.sw].future) || "";
+          var rangeText = f.legacyOneShot
+            ? f.fromTime || "--:--"
+            : (f.fromTime || "--:--") + " to " + (f.toTime || "--:--");
+          entries.push({
+            sw: entry.sw,
+            sourceKey: "future",
+            rank: getPriorityRankForSource("future"),
+            enabled: f.enabled,
+            liveState: f.enabled ? liveState : "",
+            action: f.action,
+            details: (f.date || "No date") + "  •  " + rangeText,
+            actionsHtml:
+              '<button class="cfg-btn cfg-btn-secondary" style="padding:5px 10px;font-size:0.74rem" onclick="editFutureSchedule(' +
+              entry.sw +
+              "," +
+              entry.index +
+              ')">Edit</button>' +
+              '<button class="cfg-btn cfg-btn-danger" style="padding:5px 10px;font-size:0.74rem" onclick="removeFutureSchedule(' +
+              entry.sw +
+              "," +
+              entry.index +
+              ')">Remove</button>',
+          });
+        });
+
+        // 4. Sensor Automations
+        sensorAutomationListCache.forEach(function (entry) {
+          var a = entry.data || {};
+          var srcKey =
+            entry.type === "temp"
+              ? "temperature"
+              : entry.type === "humid"
+                ? "humidity"
+                : "sun";
+          var liveState =
+            (autoCache.live[entry.sw] && autoCache.live[entry.sw][srcKey]) ||
+            "";
+          entries.push({
+            sw: entry.sw,
+            sourceKey: srcKey,
+            rank: getPriorityRankForSource(srcKey),
+            enabled: !!a.enabled,
+            liveState: a.enabled ? liveState : "",
+            action: getScheduleAction(a.action),
+            details: formatSensorAutomationCondition(entry.type, a),
+            actionsHtml:
+              '<button class="cfg-btn cfg-btn-secondary" style="padding:5px 10px;font-size:0.74rem" onclick="editSensorAutomation(' +
+              entry.sw +
+              ",'" +
+              entry.type +
+              "')\">Edit</button>" +
+              '<button class="cfg-btn cfg-btn-danger" style="padding:5px 10px;font-size:0.74rem" onclick="removeSensorAutomation(' +
+              entry.sw +
+              ",'" +
+              entry.type +
+              "')\">Remove</button>",
+          });
+        });
+
+        return entries;
+      }
+
+      function renderAutomationRowHtml(item, showDeviceBadge, showTypeBadge) {
+        var statusPill = "";
+        if (item.liveState === "running") {
+          statusPill = '<span class="auto-pill pill-live">Running</span>';
+        } else if (item.liveState === "paused") {
+          statusPill = '<span class="auto-pill pill-paused">Paused</span>';
+        } else if (item.liveState === "active") {
+          statusPill = '<span class="auto-pill pill-live">Live Active</span>';
+        } else if (item.liveState === "overridden") {
+          statusPill =
+            '<span class="auto-pill pill-overridden">Overridden</span>';
+        } else {
+          statusPill = item.enabled
+            ? '<span class="auto-pill pill-enabled">Enabled</span>'
+            : '<span class="auto-pill pill-disabled">Disabled</span>';
+        }
+
+        var actionPill =
+          item.action === "on"
+            ? '<span class="auto-pill pill-on">Turn ON</span>'
+            : '<span class="auto-pill pill-off">Turn OFF</span>';
+
+        var badges =
+          '<span class="auto-pill pill-prio">P' + item.rank + "</span>";
+        if (showDeviceBadge) {
+          badges +=
+            '<span class="auto-pill pill-device">' +
+            escapeHtml(getSwitchDisplayName(item.sw)) +
+            "</span>";
+        }
+        if (showTypeBadge) {
+          badges +=
+            '<span class="auto-pill pill-type">' +
+            escapeHtml(getSourceDisplayName(item.sourceKey)) +
+            "</span>";
+        }
+        badges += actionPill + statusPill;
+
+        var detailsHtml =
+          item.sourceKey === "timer"
+            ? 'Countdown: <span class="all-auto-timer-rem" data-timer-sw="' +
+              item.timerSw +
+              '">' +
+              escapeHtml(item.details.replace("Countdown: ", "")) +
+              "</span>"
+            : escapeHtml(item.details);
+
+        return (
+          '<div class="automation-list-item">' +
+          '<div class="automation-list-main">' +
+          '<div class="auto-badges-row">' +
+          badges +
+          "</div>" +
+          '<div class="automation-list-meta" style="margin-top:2px">' +
+          detailsHtml +
+          "</div>" +
+          "</div>" +
+          '<div class="automation-list-actions">' +
+          item.actionsHtml +
+          "</div>" +
+          "</div>"
+        );
+      }
+
+      function renderAllAutomations() {
+        var container = document.getElementById("allAutomationsContainer");
+        if (!container) return;
+
+        var allEntries = buildAllAutomationEntries();
+        var enabledCount = allEntries.filter(function (x) {
+          return x.enabled;
+        }).length;
+
+        var statTotal = document.getElementById("statTotalAuto");
+        var statEnabled = document.getElementById("statEnabledAuto");
+        var statForceful = document.getElementById("statForcefulMode");
+        if (statTotal) statTotal.textContent = String(allEntries.length);
+        if (statEnabled) statEnabled.textContent = String(enabledCount);
+        if (statForceful) {
+          statForceful.textContent = autoCache.forcefulToggling
+            ? "Allowed"
+            : "Locked";
+          statForceful.style.color = autoCache.forcefulToggling
+            ? "#fbbf24"
+            : "#60a5fa";
+        }
+
+        var filtered =
+          allAutoFilterMode === "enabled"
+            ? allEntries.filter(function (x) {
+                return x.enabled;
+              })
+            : allEntries;
+
+        var html = "";
+
+        if (allAutoViewMode === "device") {
+          for (var sw = 0; sw < 4; sw++) {
+            var swItems = filtered
+              .filter(function (x) {
+                return x.sw === sw;
+              })
+              .sort(function (a, b) {
+                return a.rank - b.rank;
+              });
+
+            html +=
+              '<div class="auto-group-card">' +
+              '<div class="auto-group-header">' +
+              '<div class="auto-group-title">' +
+              "<span>" +
+              escapeHtml(getSwitchDisplayName(sw)) +
+              "</span>" +
+              '<span class="auto-count-badge">' +
+              swItems.length +
+              "</span>" +
+              "</div>" +
+              '<span style="font-size:0.7rem;color:#64748b">Sorted by Priority</span>' +
+              "</div>" +
+              '<div class="auto-group-body">';
+
+            if (!swItems.length) {
+              html +=
+                '<div class="auto-group-empty">No automations configured for this device.</div>';
+            } else {
+              html += swItems
+                .map(function (item) {
+                  return renderAutomationRowHtml(item, false, true);
+                })
+                .join("");
+            }
+            html += "</div></div>";
+          }
+        } else {
+          autoCache.priority.forEach(function (srcKey, idx) {
+            var rank = idx + 1;
+            var pItems = filtered
+              .filter(function (x) {
+                return x.sourceKey === srcKey;
+              })
+              .sort(function (a, b) {
+                return a.sw - b.sw;
+              });
+
+            var rankTag =
+              rank === 1 ? "Highest" : rank === 6 ? "Lowest" : "Rank " + rank;
+
+            html +=
+              '<div class="auto-group-card">' +
+              '<div class="auto-group-header">' +
+              '<div class="auto-group-title">' +
+              '<span class="auto-pill pill-prio">Priority #' +
+              rank +
+              "</span>" +
+              "<span>" +
+              escapeHtml(getSourceDisplayName(srcKey)) +
+              "</span>" +
+              '<span class="auto-count-badge">' +
+              pItems.length +
+              "</span>" +
+              "</div>" +
+              '<span style="font-size:0.7rem;color:#64748b">' +
+              rankTag +
+              "</span>" +
+              "</div>" +
+              '<div class="auto-group-body">';
+
+            if (!pItems.length) {
+              html +=
+                '<div class="auto-group-empty">No ' +
+                escapeHtml(getSourceDisplayName(srcKey).toLowerCase()) +
+                " automations configured.</div>";
+            } else {
+              html += pItems
+                .map(function (item) {
+                  return renderAutomationRowHtml(item, true, false);
+                })
+                .join("");
+            }
+            html += "</div></div>";
+          });
+        }
+
+        container.innerHTML = html;
+      }
+
+      function cancelScheduleEdit() {
+        setScheduleEditorVisible(false);
+        clearAllSchedules();
+        setAutoSectionVisible("scheduleList", "showSchedulesBtn", true);
+      }
+
+      function cancelFutureScheduleEdit() {
+        setFutureScheduleEditorVisible(false);
+        clearAllFutureSchedules();
+        setAutoSectionVisible(
+          "futureScheduleList",
+          "showFutureSchedulesBtn",
+          true,
+        );
+      }
+
       function escapeHtml(value) {
         return String(value == null ? "" : value)
           .replace(/&/g, "&amp;")
@@ -5420,23 +6476,6 @@
         return (
           "Switch " + (switchIndex + 1) + " — " + switchNamesState[switchIndex]
         );
-      }
-
-      function setAutomationListVisibility(
-        listId,
-        buttonId,
-        visible,
-        showLabel,
-        hideLabel,
-      ) {
-        var list = document.getElementById(listId);
-        var button = document.getElementById(buttonId);
-        if (!list) return false;
-        list.classList.toggle("active", !!visible);
-        if (button) {
-          button.textContent = visible ? hideLabel : showLabel;
-        }
-        return !!visible;
       }
 
       function rangesOverlapMinutes(startA, endA, startB, endB) {
@@ -5541,11 +6580,12 @@
         setScheduleEditorVisible(false);
         clearAllSchedules();
         document.getElementById("scheduleValidation").innerHTML = "";
+        setAutoSectionVisible("scheduleList", "showSchedulesBtn", true);
       }
 
       function handleAddScheduleClick() {
         var container = document.getElementById("scheduleContainer");
-        toggleScheduleList(false);
+        setAutoSectionVisible("scheduleList", "showSchedulesBtn", false);
         if (container.style.display !== "none" && scheduleSaveRequested) {
           return;
         }
@@ -5561,20 +6601,29 @@
         setFutureScheduleEditorVisible(false);
         clearAllFutureSchedules();
         document.getElementById("futureScheduleValidation").innerHTML = "";
+        setAutoSectionVisible(
+          "futureScheduleList",
+          "showFutureSchedulesBtn",
+          true,
+        );
       }
 
       function handleAddFutureScheduleClick() {
         var container = document.getElementById("futureScheduleContainer");
-        toggleFutureScheduleList(false);
+        setAutoSectionVisible(
+          "futureScheduleList",
+          "showFutureSchedulesBtn",
+          false,
+        );
         if (container.style.display !== "none" && futureScheduleSaveRequested) {
           return;
         }
         setFutureScheduleEditorVisible(true);
-        loadFutureSchedulesForSwitch(undefined, {
-          showSaveButton: true,
-        }).then(function () {
-          addFutureScheduleSlot();
-        });
+        loadFutureSchedulesForSwitch(undefined, { showSaveButton: true }).then(
+          function () {
+            addFutureScheduleSlot();
+          },
+        );
       }
 
       function formatDurationFromMs(ms) {
@@ -5792,113 +6841,89 @@
           return;
         }
 
-        list.querySelectorAll(".automation-empty").forEach(function (node) {
-          node.remove();
-        });
+        list.innerHTML = items
+          .map(function (timer) {
+            var sw = parseInt(timer.sw, 10) || 0;
+            var paused = !!timer.paused;
+            var remSec = getLiveTimerRemainingSec(timer);
+            var actionPill =
+              timer.action === "on"
+                ? '<span class="auto-pill pill-on">Turn ON</span>'
+                : '<span class="auto-pill pill-off">Turn OFF</span>';
+            var statusPill = paused
+              ? '<span class="auto-pill pill-paused">Paused</span>'
+              : '<span class="auto-pill pill-live">Running</span>';
 
-        var existingItems = {};
-        list
-          .querySelectorAll(".automation-list-item[data-sw]")
-          .forEach(function (node) {
-            existingItems[node.getAttribute("data-sw")] = node;
-          });
-
-        var seenItems = {};
-
-        items.forEach(function (timer) {
-          var switchIndex = parseInt(timer.sw, 10) || 0;
-          var swKey = String(switchIndex);
-          seenItems[swKey] = true;
-
-          var item = existingItems[swKey];
-          if (!item) {
-            item = document.createElement("div");
-            item.className = "automation-list-item";
-            item.setAttribute("data-sw", swKey);
-            item.innerHTML =
+            return (
+              '<div class="automation-list-item" data-sw="' +
+              sw +
+              '">' +
               '<div class="automation-list-main">' +
-              '<div class="automation-list-title"></div>' +
-              '<div class="automation-list-meta">Action: <span class="timer-meta-action"></span>' +
-              '\nStatus: <span class="timer-meta-status"></span>' +
-              '\nRemaining: <span class="timer-meta-remaining"></span></div>' +
+              '<div class="automation-list-title">' +
+              escapeHtml(getSwitchDisplayName(sw)) +
+              "</div>" +
+              '<div class="auto-badges-row" style="margin-top:6px">' +
+              actionPill +
+              statusPill +
+              "</div>" +
+              '<div class="automation-list-meta" style="margin-top:2px">Remaining: ' +
+              '<span class="timer-meta-remaining" data-timer-sw="' +
+              sw +
+              '">' +
+              escapeHtml(formatCountdownHMS(remSec)) +
+              "</span></div>" +
               "</div>" +
               '<div class="automation-list-actions">' +
-              '<button class="cfg-btn cfg-btn-secondary" style="padding: 6px 12px; font-size: 0.76rem" onclick="editTimer(' +
-              switchIndex +
+              '<button class="cfg-btn cfg-btn-secondary" style="padding:6px 12px;font-size:0.76rem" onclick="editTimer(' +
+              sw +
               ')">Edit</button>' +
-              '<button class="cfg-btn cfg-btn-secondary timer-toggle-btn" style="padding: 6px 12px; font-size: 0.76rem"></button>' +
-              '<button class="cfg-btn cfg-btn-danger" style="padding: 6px 12px; font-size: 0.76rem" onclick="removeTimer(' +
-              switchIndex +
+              '<button class="cfg-btn cfg-btn-secondary" style="padding:6px 12px;font-size:0.76rem" onclick="' +
+              (paused ? "resumeTimer(" : "pauseTimer(") +
+              sw +
+              ')">' +
+              (paused ? "Resume" : "Pause") +
+              "</button>" +
+              '<button class="cfg-btn cfg-btn-danger" style="padding:6px 12px;font-size:0.76rem" onclick="removeTimer(' +
+              sw +
               ')">Remove</button>' +
-              "</div>";
-            list.appendChild(item);
-          }
-
-          var actionText = timer.action === "on" ? "Turn ON" : "Turn OFF";
-          var paused = !!timer.paused;
-          var remainingSec = getTimerRemainingSeconds(timer);
-
-          var titleEl = item.querySelector(".automation-list-title");
-          if (titleEl) {
-            titleEl.textContent = getSwitchDisplayName(switchIndex);
-          }
-
-          var actionEl = item.querySelector(".timer-meta-action");
-          if (actionEl) {
-            actionEl.textContent = actionText;
-          }
-
-          var statusEl = item.querySelector(".timer-meta-status");
-          if (statusEl) {
-            statusEl.textContent = paused ? "Paused" : "Running";
-          }
-
-          var remainingEl = item.querySelector(".timer-meta-remaining");
-          if (remainingEl) {
-            remainingEl.textContent = String(remainingSec) + "s";
-          }
-
-          var toggleBtn = item.querySelector(".timer-toggle-btn");
-          if (toggleBtn) {
-            if (paused) {
-              toggleBtn.textContent = "Resume";
-              toggleBtn.setAttribute(
-                "onclick",
-                "resumeTimer(" + switchIndex + ")",
-              );
-            } else {
-              toggleBtn.textContent = "Pause";
-              toggleBtn.setAttribute(
-                "onclick",
-                "pauseTimer(" + switchIndex + ")",
-              );
-            }
-          }
-        });
-
-        Object.keys(existingItems).forEach(function (swKey) {
-          if (!seenItems[swKey]) {
-            existingItems[swKey].remove();
-          }
-        });
-
-        if (!list.querySelector(".automation-list-item")) {
-          list.innerHTML =
-            '<div class="automation-empty">No active timers found.</div>';
-        }
+              "</div>" +
+              "</div>"
+            );
+          })
+          .join("");
       }
 
+      // Smooth local 1s countdown — zero ESP32 network spam!
       function startTimerRealtimeFeed() {
-        var list = document.getElementById("timerList");
-        if (list) {
-          list.classList.add("active");
-        }
-        loadTimerList(true);
+        timerResyncTickCount = 0;
         if (timerRealtimeInterval) return;
         timerRealtimeInterval = window.setInterval(function () {
           var timerPanel = document.getElementById("panel-auto-timer");
-          if (!timerPanel || !timerPanel.classList.contains("active")) return;
-          loadTimerList(true);
+          var allPanel = document.getElementById("panel-auto-all");
+          var visible =
+            (timerPanel && timerPanel.classList.contains("active")) ||
+            (allPanel && allPanel.classList.contains("active"));
+          if (!visible) return;
+
+          var needsResync = false;
+          timerListCache.forEach(function (t) {
+            if (t.paused) return;
+            var sw = parseInt(t.sw, 10) || 0;
+            var remSec = getLiveTimerRemainingSec(t);
+            var formatted = formatCountdownHMS(remSec);
+            document
+              .querySelectorAll('[data-timer-sw="' + sw + '"]')
+              .forEach(function (el) {
+                el.textContent = formatted;
+              });
+            if (remSec <= 0) needsResync = true;
+          });
+
+          timerResyncTickCount++;
+          if (needsResync || timerResyncTickCount >= 15) {
+            timerResyncTickCount = 0;
+            fetchAllAutomations(true);
+          }
         }, 1000);
       }
 
@@ -5907,6 +6932,69 @@
           clearInterval(timerRealtimeInterval);
           timerRealtimeInterval = null;
         }
+      }
+
+      function loadTimerList() {
+        return fetchAllAutomations(true);
+      }
+      function loadScheduleList() {
+        return fetchAllAutomations(true);
+      }
+      function loadFutureScheduleList() {
+        return fetchAllAutomations(true);
+      }
+      function loadSensorAutomationList() {
+        return fetchAllAutomations(true);
+      }
+
+      function editTimer(sw) {
+        var switchIndex = parseInt(sw, 10);
+        var timer = timerListCache.find(function (entry) {
+          return (parseInt(entry.sw, 10) || 0) === switchIndex;
+        });
+        if (!timer) {
+          alert("Timer not found.");
+          return;
+        }
+        activatePanel("panel-auto-timer", "automation");
+        populateTimerForm(
+          Object.assign({}, timer, {
+            remainingMs: getLiveTimerRemainingSec(timer) * 1000,
+          }),
+        );
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function editSchedule(sw, index) {
+        var switchIndex = parseInt(sw, 10) || 0;
+        var slotIndex = parseInt(index, 10) || 0;
+        activatePanel("panel-auto-schedule", "automation");
+        var select = document.getElementById("scheduleSwitch");
+        if (select) select.value = String(switchIndex);
+        setAutoSectionVisible("scheduleList", "showSchedulesBtn", false);
+        setScheduleEditorVisible(true);
+        loadSchedulesForSwitch(slotIndex, {
+          showSaveButton: true,
+          onlyIndex: slotIndex,
+        });
+      }
+
+      function editFutureSchedule(sw, index) {
+        var switchIndex = parseInt(sw, 10) || 0;
+        var slotIndex = parseInt(index, 10) || 0;
+        activatePanel("panel-auto-future", "automation");
+        var select = document.getElementById("futureScheduleSwitch");
+        if (select) select.value = String(switchIndex);
+        setAutoSectionVisible(
+          "futureScheduleList",
+          "showFutureSchedulesBtn",
+          false,
+        );
+        setFutureScheduleEditorVisible(true);
+        loadFutureSchedulesForSwitch(slotIndex, {
+          showSaveButton: true,
+          onlyIndex: slotIndex,
+        });
       }
 
       function renderScheduleList(items) {
@@ -6382,13 +7470,12 @@
                       '<div class="schedule-success">' +
                       slotCount +
                       " schedule(s) saved successfully!</div>";
-                    if (
-                      document
-                        .getElementById("scheduleList")
-                        .classList.contains("active")
-                    ) {
-                      loadScheduleList();
-                    }
+                    setAutoSectionVisible(
+                      "scheduleList",
+                      "showSchedulesBtn",
+                      true,
+                    );
+                    fetchAllAutomations(true);
                   } else {
                     validationDiv.innerHTML =
                       '<div class="schedule-error">' +
@@ -6417,41 +7504,45 @@
         setScheduleSaveActionsVisible(!!(options && options.showSaveButton));
         clearAllSchedules();
         document.getElementById("scheduleValidation").innerHTML = "";
-        var sw = document.getElementById("scheduleSwitch").value;
-        return apiGet("/api/schedules?sw=" + sw)
-          .then(function (arr) {
-            if (!Array.isArray(arr)) return;
-            arr.forEach(function (s) {
-              var schedule = normalizeScheduleRecord(s);
-              addScheduleSlot({ suppressSaveButton: true });
-              var slots = document.querySelectorAll(
-                "#scheduleContainer .schedule-slot",
-              );
-              var slot = slots[slots.length - 1];
-              slot.querySelector(".schedule-enable").checked = schedule.enabled;
-              slot.querySelector(".schedule-action").value = schedule.action;
-              slot.querySelector(".schedule-from").value =
-                schedule.fromTime || "";
-              slot.querySelector(".schedule-to").value = schedule.toTime || "";
-              var days = schedule.days;
-              slot.querySelectorAll(".day-pill").forEach(function (pill) {
-                if (days.indexOf(pill.getAttribute("data-day")) >= 0)
-                  pill.classList.add("active");
-              });
+        var sw =
+          parseInt(document.getElementById("scheduleSwitch").value, 10) || 0;
+        var srcPromise = autoCache.loaded
+          ? Promise.resolve(autoCache.schedules[sw] || [])
+          : fetchAllAutomations(false).then(function () {
+              return autoCache.schedules[sw] || [];
             });
 
-            setVisibleScheduleSlot(
-              "scheduleContainer",
-              options && typeof options.onlyIndex === "number"
-                ? options.onlyIndex
-                : undefined,
+        return srcPromise.then(function (arr) {
+          if (!Array.isArray(arr)) return;
+          arr.forEach(function (s) {
+            var schedule = normalizeScheduleRecord(s);
+            addScheduleSlot({ suppressSaveButton: true });
+            var slots = document.querySelectorAll(
+              "#scheduleContainer .schedule-slot",
             );
+            var slot = slots[slots.length - 1];
+            slot.querySelector(".schedule-enable").checked = schedule.enabled;
+            slot.querySelector(".schedule-action").value = schedule.action;
+            slot.querySelector(".schedule-from").value =
+              schedule.fromTime || "";
+            slot.querySelector(".schedule-to").value = schedule.toTime || "";
+            var days = schedule.days;
+            slot.querySelectorAll(".day-pill").forEach(function (pill) {
+              if (days.indexOf(pill.getAttribute("data-day")) >= 0)
+                pill.classList.add("active");
+            });
+          });
 
-            if (typeof focusIndex === "number") {
-              highlightSlot("scheduleContainer", focusIndex);
-            }
-          })
-          .catch(function () {});
+          setVisibleScheduleSlot(
+            "scheduleContainer",
+            options && typeof options.onlyIndex === "number"
+              ? options.onlyIndex
+              : undefined,
+          );
+          if (typeof focusIndex === "number") {
+            highlightSlot("scheduleContainer", focusIndex);
+          }
+        });
       }
 
       /* ══════════════════════════════════════════════════════════════
@@ -6580,13 +7671,12 @@
                       '<div class="schedule-success">' +
                       slotCount +
                       " future schedule(s) saved successfully!</div>";
-                    if (
-                      document
-                        .getElementById("futureScheduleList")
-                        .classList.contains("active")
-                    ) {
-                      loadFutureScheduleList();
-                    }
+                    setAutoSectionVisible(
+                      "futureScheduleList",
+                      "showFutureSchedulesBtn",
+                      true,
+                    );
+                    fetchAllAutomations(true);
                   } else {
                     validationDiv.innerHTML =
                       '<div class="schedule-error">' +
@@ -6617,85 +7707,41 @@
         );
         clearAllFutureSchedules();
         document.getElementById("futureScheduleValidation").innerHTML = "";
-        var sw = document.getElementById("futureScheduleSwitch").value;
-        return apiGet("/api/fschedules?sw=" + sw)
-          .then(function (arr) {
-            if (!Array.isArray(arr)) return;
-            arr.forEach(function (s) {
-              var schedule = normalizeFutureScheduleRecord(s);
-              addFutureScheduleSlot({ suppressSaveButton: true });
-              var slots = document.querySelectorAll(
-                "#futureScheduleContainer .schedule-slot",
-              );
-              var slot = slots[slots.length - 1];
-              slot.querySelector(".future-enable").checked = schedule.enabled;
-              slot.querySelector(".future-action").value = schedule.action;
-              slot.querySelector(".future-date").value = schedule.date || "";
-              slot.querySelector(".future-from").value =
-                schedule.fromTime || "";
-              slot.querySelector(".future-to").value = schedule.toTime || "";
+        var sw =
+          parseInt(document.getElementById("futureScheduleSwitch").value, 10) ||
+          0;
+        var srcPromise = autoCache.loaded
+          ? Promise.resolve(autoCache.futureSchedules[sw] || [])
+          : fetchAllAutomations(false).then(function () {
+              return autoCache.futureSchedules[sw] || [];
             });
 
-            setVisibleScheduleSlot(
-              "futureScheduleContainer",
-              options && typeof options.onlyIndex === "number"
-                ? options.onlyIndex
-                : undefined,
+        return srcPromise.then(function (arr) {
+          if (!Array.isArray(arr)) return;
+          arr.forEach(function (s) {
+            var schedule = normalizeFutureScheduleRecord(s);
+            addFutureScheduleSlot({ suppressSaveButton: true });
+            var slots = document.querySelectorAll(
+              "#futureScheduleContainer .schedule-slot",
             );
-
-            if (typeof focusIndex === "number") {
-              highlightSlot("futureScheduleContainer", focusIndex);
-            }
-          })
-          .catch(function () {});
-      }
-
-      function toggleTimerList(forceVisible) {
-        loadTimerList();
-      }
-
-      function loadTimerList() {
-        var silent = arguments.length > 0 ? !!arguments[0] : false;
-        var list = document.getElementById("timerList");
-        var timerPanel = document.getElementById("panel-auto-timer");
-        var timerPanelActive = !!(
-          timerPanel && timerPanel.classList.contains("active")
-        );
-        if (!list) return Promise.resolve();
-        if (
-          !silent &&
-          !timerPanelActive &&
-          !list.querySelector(".automation-list-item")
-        ) {
-          list.innerHTML =
-            '<div class="automation-empty">Loading timers...</div>';
-        }
-        return apiGet("/api/timers")
-          .then(function (arr) {
-            timerListCache = Array.isArray(arr) ? arr.slice() : [];
-            timerListCache.sort(function (a, b) {
-              return (parseInt(a.sw, 10) || 0) - (parseInt(b.sw, 10) || 0);
-            });
-            renderTimerList(timerListCache);
-          })
-          .catch(function () {
-            if (!silent) {
-              list.innerHTML =
-                '<div class="automation-empty">Unable to load timers right now.</div>';
-            }
+            var slot = slots[slots.length - 1];
+            slot.querySelector(".future-enable").checked = schedule.enabled;
+            slot.querySelector(".future-action").value = schedule.action;
+            slot.querySelector(".future-date").value = schedule.date || "";
+            slot.querySelector(".future-from").value = schedule.fromTime || "";
+            slot.querySelector(".future-to").value = schedule.toTime || "";
           });
-      }
 
-      function editTimer(sw) {
-        var switchIndex = parseInt(sw, 10);
-        var timer = timerListCache.find(function (entry) {
-          return (parseInt(entry.sw, 10) || 0) === switchIndex;
+          setVisibleScheduleSlot(
+            "futureScheduleContainer",
+            options && typeof options.onlyIndex === "number"
+              ? options.onlyIndex
+              : undefined,
+          );
+          if (typeof focusIndex === "number") {
+            highlightSlot("futureScheduleContainer", focusIndex);
+          }
         });
-        if (!timer) {
-          alert("Timer not found.");
-          return;
-        }
-        populateTimerForm(timer);
       }
 
       function removeTimer(sw) {
@@ -6768,88 +7814,6 @@
         );
       }
 
-      function toggleScheduleList(forceVisible) {
-        var list = document.getElementById("scheduleList");
-        if (!list) return;
-        var visible =
-          typeof forceVisible === "boolean"
-            ? forceVisible
-            : !list.classList.contains("active");
-        if (visible) {
-          setScheduleEditorVisible(false);
-          document.getElementById("scheduleValidation").innerHTML = "";
-        }
-        setAutomationListVisibility(
-          "scheduleList",
-          "showSchedulesBtn",
-          visible,
-          "Show Schedules",
-          "Hide Schedules",
-        );
-        if (visible) {
-          loadScheduleList();
-        }
-      }
-
-      function loadScheduleList() {
-        var list = document.getElementById("scheduleList");
-        if (!list) return Promise.resolve();
-        list.innerHTML =
-          '<div class="automation-empty">Loading schedules...</div>';
-
-        var results = [];
-        var p = Promise.resolve();
-
-        // Fetch sequentially to prevent OOM
-        [0, 1, 2, 3].forEach(function (swIndex) {
-          p = p.then(function () {
-            return apiGet("/api/schedules?sw=" + swIndex)
-              .then(function (arr) {
-                results.push({
-                  sw: swIndex,
-                  items: Array.isArray(arr) ? arr : [],
-                });
-              })
-              .catch(function () {
-                results.push({ sw: swIndex, items: [] });
-              });
-          });
-        });
-
-        return p.then(function () {
-          scheduleListCache = [];
-          results.forEach(function (result) {
-            result.items.forEach(function (item, index) {
-              scheduleListCache.push({
-                sw: result.sw,
-                index: index,
-                data: item,
-              });
-            });
-          });
-          scheduleListCache.sort(function (a, b) {
-            return (
-              (parseInt(a.sw, 10) || 0) - (parseInt(b.sw, 10) || 0) ||
-              (parseInt(a.index, 10) || 0) - (parseInt(b.index, 10) || 0)
-            );
-          });
-          renderScheduleList(scheduleListCache);
-        });
-      }
-
-      function editSchedule(sw, index) {
-        var switchIndex = parseInt(sw, 10) || 0;
-        var slotIndex = parseInt(index, 10) || 0;
-        var select = document.getElementById("scheduleSwitch");
-        if (select) select.value = String(switchIndex);
-        toggleScheduleList(false);
-        setScheduleEditorVisible(true);
-        loadSchedulesForSwitch(slotIndex, {
-          showSaveButton: true,
-          onlyIndex: slotIndex,
-        });
-      }
-
       function removeSchedule(sw, index) {
         var switchIndex = parseInt(sw, 10) || 0;
         var slotIndex = parseInt(index, 10) || 0;
@@ -6896,167 +7860,6 @@
               });
           },
         );
-      }
-
-      function toggleFutureScheduleList(forceVisible) {
-        var list = document.getElementById("futureScheduleList");
-        if (!list) return;
-        var visible =
-          typeof forceVisible === "boolean"
-            ? forceVisible
-            : !list.classList.contains("active");
-        if (visible) {
-          setFutureScheduleEditorVisible(false);
-          document.getElementById("futureScheduleValidation").innerHTML = "";
-        }
-        setAutomationListVisibility(
-          "futureScheduleList",
-          "showFutureSchedulesBtn",
-          visible,
-          "Show Future Schedules",
-          "Hide Future Schedules",
-        );
-        if (visible) {
-          loadFutureScheduleList();
-        }
-      }
-
-      function loadFutureScheduleList() {
-        var list = document.getElementById("futureScheduleList");
-        if (!list) return Promise.resolve();
-        list.innerHTML =
-          '<div class="automation-empty">Loading future schedules...</div>';
-
-        var results = [];
-        var p = Promise.resolve();
-
-        // Fetch sequentially
-        [0, 1, 2, 3].forEach(function (swIndex) {
-          p = p.then(function () {
-            return apiGet("/api/fschedules?sw=" + swIndex)
-              .then(function (arr) {
-                results.push({
-                  sw: swIndex,
-                  items: Array.isArray(arr) ? arr : [],
-                });
-              })
-              .catch(function () {
-                results.push({ sw: swIndex, items: [] });
-              });
-          });
-        });
-
-        return p.then(function () {
-          futureScheduleListCache = [];
-          results.forEach(function (result) {
-            result.items.forEach(function (item, index) {
-              futureScheduleListCache.push({
-                sw: result.sw,
-                index: index,
-                data: item,
-              });
-            });
-          });
-          futureScheduleListCache.sort(function (a, b) {
-            return (
-              (parseInt(a.sw, 10) || 0) - (parseInt(b.sw, 10) || 0) ||
-              (parseInt(a.index, 10) || 0) - (parseInt(b.index, 10) || 0)
-            );
-          });
-          renderFutureScheduleList(futureScheduleListCache);
-        });
-      }
-
-      function editFutureSchedule(sw, index) {
-        var switchIndex = parseInt(sw, 10) || 0;
-        var slotIndex = parseInt(index, 10) || 0;
-        var select = document.getElementById("futureScheduleSwitch");
-        if (select) select.value = String(switchIndex);
-        toggleFutureScheduleList(false);
-        setFutureScheduleEditorVisible(true);
-        loadFutureSchedulesForSwitch(slotIndex, {
-          showSaveButton: true,
-          onlyIndex: slotIndex,
-        });
-      }
-
-      function toggleSensorAutomationList(forceVisible) {
-        var list = document.getElementById("sensorAutomationList");
-        if (!list) return;
-        var visible =
-          typeof forceVisible === "boolean"
-            ? forceVisible
-            : !list.classList.contains("active");
-        setAutomationListVisibility(
-          "sensorAutomationList",
-          "showSensorAutomationsBtn",
-          visible,
-          "Show Automations",
-          "Hide Automations",
-        );
-        if (visible) {
-          loadSensorAutomationList();
-        }
-      }
-
-      function loadSensorAutomationList() {
-        var list = document.getElementById("sensorAutomationList");
-        if (!list) return Promise.resolve();
-        list.innerHTML =
-          '<div class="automation-empty">Loading sensor automations...</div>';
-
-        var sensorEndpoints = [
-          { type: "temp", url: "/api/sensor/temp?sw=" },
-          { type: "humid", url: "/api/sensor/humid?sw=" },
-          { type: "sun", url: "/api/sensor/sun?sw=" },
-        ];
-
-        var results = [];
-        var p = Promise.resolve();
-
-        // 12 sequential fetches to completely eliminate RAM spikes
-        for (var sw = 0; sw < 4; sw++) {
-          sensorEndpoints.forEach(function (endpoint) {
-            (function (switchIndex, sensorEndpoint) {
-              p = p.then(function () {
-                return apiGet(sensorEndpoint.url + switchIndex)
-                  .then(function (data) {
-                    results.push({
-                      sw: switchIndex,
-                      type: sensorEndpoint.type,
-                      data: data || {},
-                    });
-                  })
-                  .catch(function () {
-                    results.push({
-                      sw: switchIndex,
-                      type: sensorEndpoint.type,
-                      data: {},
-                    });
-                  });
-              });
-            })(sw, endpoint);
-          });
-        }
-
-        return p
-          .then(function () {
-            sensorAutomationListCache = results.filter(function (entry) {
-              return hasSensorAutomationData(entry.data);
-            });
-            sensorAutomationListCache.sort(function (a, b) {
-              return (
-                (parseInt(a.sw, 10) || 0) - (parseInt(b.sw, 10) || 0) ||
-                getSensorAutomationTypeOrder(a.type) -
-                  getSensorAutomationTypeOrder(b.type)
-              );
-            });
-            renderSensorAutomationList(sensorAutomationListCache);
-          })
-          .catch(function () {
-            list.innerHTML =
-              '<div class="automation-empty">Unable to load sensor automations right now.</div>';
-          });
       }
 
       function editSensorAutomation(sw, type) {
@@ -8351,6 +9154,9 @@
                     "Priority settings saved successfully!",
                     false,
                   );
+                  autoCache.priority = order.slice();
+                  autoCache.forcefulToggling = forcefulToggling;
+                  if (autoCache.loaded) renderAllAutomations();
                 } else {
                   setPriorityValidationMessage(
                     d.error || "Failed to save priority settings",
@@ -9618,13 +10424,7 @@
               .then(function (d) {
                 if (d.ok) {
                   alert("Temperature control settings saved successfully!");
-                  if (
-                    document
-                      .getElementById("sensorAutomationList")
-                      .classList.contains("active")
-                  ) {
-                    loadSensorAutomationList();
-                  }
+                  fetchAllAutomations(true);
                 } else {
                   alert(d.error || "Save failed");
                 }
@@ -9678,13 +10478,7 @@
               .then(function (d) {
                 if (d.ok) {
                   alert("Humidity control settings saved successfully!");
-                  if (
-                    document
-                      .getElementById("sensorAutomationList")
-                      .classList.contains("active")
-                  ) {
-                    loadSensorAutomationList();
-                  }
+                  fetchAllAutomations(true);
                 } else {
                   alert(d.error || "Save failed");
                 }
@@ -9725,13 +10519,7 @@
               .then(function (d) {
                 if (d.ok) {
                   alert("Sunset/Sunrise control settings saved successfully!");
-                  if (
-                    document
-                      .getElementById("sensorAutomationList")
-                      .classList.contains("active")
-                  ) {
-                    loadSensorAutomationList();
-                  }
+                  fetchAllAutomations(true);
                 } else {
                   alert(d.error || "Save failed");
                 }
@@ -10258,13 +11046,7 @@
                     .then(function (d) {
                       if (d.ok) {
                         alert("Timer set!");
-                        if (
-                          document
-                            .getElementById("timerList")
-                            .classList.contains("active")
-                        ) {
-                          loadTimerList();
-                        }
+                        fetchAllAutomations(true);
                       } else alert(d.error || "Failed");
                     })
                     .catch(function () {
@@ -10463,46 +11245,7 @@
           );
           setTimeout(
             function () {
-              loadSchedulesForSwitch();
-            },
-            (loadDelay += delayStep),
-          );
-          setTimeout(
-            function () {
-              loadFutureSchedulesForSwitch();
-            },
-            (loadDelay += delayStep),
-          );
-          setTimeout(
-            function () {
-              if (
-                document
-                  .getElementById("scheduleList")
-                  .classList.contains("active")
-              )
-                loadScheduleList();
-            },
-            (loadDelay += delayStep),
-          );
-          setTimeout(
-            function () {
-              if (
-                document
-                  .getElementById("futureScheduleList")
-                  .classList.contains("active")
-              )
-                loadFutureScheduleList();
-            },
-            (loadDelay += delayStep),
-          );
-          setTimeout(
-            function () {
-              if (
-                document
-                  .getElementById("sensorAutomationList")
-                  .classList.contains("active")
-              )
-                loadSensorAutomationList();
+              fetchAllAutomations(false);
             },
             (loadDelay += delayStep),
           );
@@ -10564,6 +11307,7 @@
               })
               .catch(function () {})
               .then(function () {
+                applyDeepLinkFromQuery();
                 loadValidationSettings();
                 revealConfigPage();
                 startStaggeredSecondaryLoads();
