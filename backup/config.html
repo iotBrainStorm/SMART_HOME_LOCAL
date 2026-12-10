@@ -2856,10 +2856,40 @@
               <span class="sm-toggle-track"></span>
             </label>
           </div>
-          <div style="margin-top: 16px; text-align: right">
-            <button class="cfg-btn cfg-btn-primary" onclick="saveTempControl()">
-              Save Temperature Control
+          <div
+            style="
+              margin-top: 16px;
+              display: flex;
+              gap: 10px;
+              justify-content: flex-end;
+            "
+          >
+            <button
+              type="button"
+              id="tempCancelEditBtn"
+              class="cfg-btn cfg-btn-secondary"
+              style="display: none"
+              onclick="cancelSensorEdit('temp')"
+            >
+              Cancel Edit
             </button>
+            <button
+              id="saveTempBtn"
+              class="cfg-btn cfg-btn-primary"
+              onclick="saveTempControl()"
+            >
+              Add Temperature Rule
+            </button>
+          </div>
+          <div id="tempValidation"></div>
+          <div class="auto-list-section">
+            <div class="auto-list-header">
+              <div class="auto-list-header-left">
+                <span>Saved Temperature Rules</span>
+                <span class="auto-count-badge" id="tempRuleListCount">0</span>
+              </div>
+            </div>
+            <div id="tempRuleList" class="automation-list active"></div>
           </div>
         </div>
 
@@ -2963,13 +2993,40 @@
               <span class="sm-toggle-track"></span>
             </label>
           </div>
-          <div style="margin-top: 16px; text-align: right">
+          <div
+            style="
+              margin-top: 16px;
+              display: flex;
+              gap: 10px;
+              justify-content: flex-end;
+            "
+          >
             <button
+              type="button"
+              id="humidCancelEditBtn"
+              class="cfg-btn cfg-btn-secondary"
+              style="display: none"
+              onclick="cancelSensorEdit('humid')"
+            >
+              Cancel Edit
+            </button>
+            <button
+              id="saveHumidBtn"
               class="cfg-btn cfg-btn-primary"
               onclick="saveHumidControl()"
             >
-              Save Humidity Control
+              Add Humidity Rule
             </button>
+          </div>
+          <div id="humidValidation"></div>
+          <div class="auto-list-section">
+            <div class="auto-list-header">
+              <div class="auto-list-header-left">
+                <span>Saved Humidity Rules</span>
+                <span class="auto-count-badge" id="humidRuleListCount">0</span>
+              </div>
+            </div>
+            <div id="humidRuleList" class="automation-list active"></div>
           </div>
         </div>
 
@@ -3059,10 +3116,40 @@
               <span class="sm-toggle-track"></span>
             </label>
           </div>
-          <div style="margin-top: 16px; text-align: right">
-            <button class="cfg-btn cfg-btn-primary" onclick="saveSunControl()">
-              Save Sunset/Sunrise Control
+          <div
+            style="
+              margin-top: 16px;
+              display: flex;
+              gap: 10px;
+              justify-content: flex-end;
+            "
+          >
+            <button
+              type="button"
+              id="sunCancelEditBtn"
+              class="cfg-btn cfg-btn-secondary"
+              style="display: none"
+              onclick="cancelSensorEdit('sun')"
+            >
+              Cancel Edit
             </button>
+            <button
+              id="saveSunBtn"
+              class="cfg-btn cfg-btn-primary"
+              onclick="saveSunControl()"
+            >
+              Add Sun Rule
+            </button>
+          </div>
+          <div id="sunValidation"></div>
+          <div class="auto-list-section">
+            <div class="auto-list-header">
+              <div class="auto-list-header-left">
+                <span>Saved Sun Rules</span>
+                <span class="auto-count-badge" id="sunRuleListCount">0</span>
+              </div>
+            </div>
+            <div id="sunRuleList" class="automation-list active"></div>
           </div>
         </div>
 
@@ -5307,6 +5394,13 @@
                   ? "Sunrise: " + d.sunrise + " | Sunset: " + d.sunset
                   : "Sunrise/Sunset unavailable";
             }
+            if (d.sunReady && d.sunrise && d.sunset) {
+              var sr = timeToMinutes(d.sunrise);
+              var ss = timeToMinutes(d.sunset);
+              if (sr !== null && ss !== null && ss > sr) {
+                cachedSunTimes = { srMin: sr, ssMin: ss, ready: true };
+              }
+            }
           })
           .catch(function () {});
       }
@@ -5474,7 +5568,10 @@
           panelId === "panel-auto-timer" ||
           panelId === "panel-auto-schedule" ||
           panelId === "panel-auto-future" ||
-          panelId === "panel-auto-sensor";
+          panelId === "panel-auto-sensor" ||
+          panelId === "panel-auto-sensor-temp" ||
+          panelId === "panel-auto-sensor-humid" ||
+          panelId === "panel-auto-sensor-sun";
 
         if (isAutoOverviewOrList && typeof fetchAllAutomations === "function") {
           fetchAllAutomations(false);
@@ -5858,6 +5955,8 @@
       var scheduleListCache = [];
       var futureScheduleListCache = [];
       var sensorAutomationListCache = [];
+      var cachedSunTimes = { srMin: 360, ssMin: 1080, ready: false };
+      var editingSensorState = { temp: null, humid: null, sun: null };
       var scheduleSaveRequested = false;
       var futureScheduleSaveRequested = false;
 
@@ -5996,13 +6095,22 @@
         for (var ssw = 0; ssw < 4; ssw++) {
           var sObj = autoCache.sensors[ssw] || {};
           sTypes.forEach(function (t) {
-            if (hasSensorAutomationData(sObj[t])) {
-              sensorAutomationListCache.push({
-                sw: ssw,
-                type: t,
-                data: sObj[t],
-              });
-            }
+            var rawVal = sObj[t];
+            var arr = Array.isArray(rawVal)
+              ? rawVal
+              : hasSensorAutomationData(rawVal)
+                ? [rawVal]
+                : [];
+            arr.forEach(function (item, idx) {
+              if (hasSensorAutomationData(item)) {
+                sensorAutomationListCache.push({
+                  sw: ssw,
+                  type: t,
+                  index: idx,
+                  data: item,
+                });
+              }
+            });
           });
         }
 
@@ -6014,6 +6122,7 @@
         renderScheduleList(scheduleListCache);
         renderFutureScheduleList(futureScheduleListCache);
         renderSensorAutomationList(sensorAutomationListCache);
+        renderPerSensorRuleLists();
         renderAllAutomations();
       }
 
@@ -6205,7 +6314,7 @@
             enabled: f.enabled,
             liveState: f.enabled ? liveState : "",
             action: f.action,
-            details: (f.date || "No date") + "  •  " + rangeText,
+            details: formatFutureScheduleDate(f) + "  •  " + rangeText,
             actionsHtml:
               '<button class="cfg-btn cfg-btn-secondary" style="padding:5px 10px;font-size:0.74rem" onclick="editFutureSchedule(' +
               entry.sw +
@@ -6245,12 +6354,16 @@
               entry.sw +
               ",'" +
               entry.type +
-              "')\">Edit</button>" +
+              "'," +
+              entry.index +
+              ')">Edit</button>' +
               '<button class="cfg-btn cfg-btn-danger" style="padding:5px 10px;font-size:0.74rem" onclick="removeSensorAutomation(' +
               entry.sw +
               ",'" +
               entry.type +
-              "')\">Remove</button>",
+              "'," +
+              entry.index +
+              ')">Remove</button>',
           });
         });
 
@@ -6679,19 +6792,6 @@
         };
       }
 
-      function normalizeFutureScheduleRecord(record) {
-        record = record || {};
-        var legacyTime = record.time || "";
-        return {
-          enabled: !!record.enabled,
-          action: getScheduleAction(record.action),
-          date: record.date || "",
-          fromTime: record.fromTime || legacyTime || "",
-          toTime: record.toTime || "",
-          legacyOneShot: !record.fromTime && !record.toTime && !!legacyTime,
-        };
-      }
-
       function getSensorAutomationTypeLabel(type) {
         if (type === "temp") return "Temperature";
         if (type === "humid") return "Humidity";
@@ -7049,61 +7149,6 @@
         list.innerHTML = html;
       }
 
-      function renderFutureScheduleList(items) {
-        var list = document.getElementById("futureScheduleList");
-        if (!list) return;
-
-        if (!items.length) {
-          list.innerHTML =
-            '<div class="automation-empty">No future schedules saved yet.</div>';
-          return;
-        }
-
-        var html = items
-          .map(function (entry) {
-            var schedule = normalizeFutureScheduleRecord(entry.data);
-            var enabledText = schedule.enabled ? "Enabled" : "Disabled";
-            var rangeText = schedule.legacyOneShot
-              ? schedule.fromTime || "--:--"
-              : (schedule.fromTime || "--:--") +
-                " to " +
-                (schedule.toTime || "--:--");
-            return (
-              '<div class="automation-list-item">' +
-              '<div class="automation-list-main">' +
-              '<div class="automation-list-title">' +
-              escapeHtml(getSwitchDisplayName(entry.sw)) +
-              "</div>" +
-              '<div class="automation-list-meta">' +
-              escapeHtml(enabledText) +
-              "\nAction: " +
-              escapeHtml(getActionLabel(schedule.action)) +
-              "\nDate: " +
-              escapeHtml(schedule.date || "Not set") +
-              "\nTime Range: " +
-              escapeHtml(rangeText) +
-              "</div>" +
-              "</div>" +
-              '<div class="automation-list-actions">' +
-              '<button class="cfg-btn cfg-btn-secondary" style="padding: 6px 12px; font-size: 0.76rem" onclick="editFutureSchedule(' +
-              entry.sw +
-              "," +
-              entry.index +
-              ')">Edit</button>' +
-              '<button class="cfg-btn cfg-btn-danger" style="padding: 6px 12px; font-size: 0.76rem" onclick="removeFutureSchedule(' +
-              entry.sw +
-              "," +
-              entry.index +
-              ')">Remove</button>' +
-              "</div>" +
-              "</div>"
-            );
-          })
-          .join("");
-
-        list.innerHTML = html;
-      }
-
       function renderSensorAutomationList(items) {
         var list = document.getElementById("sensorAutomationList");
         if (!list) return;
@@ -7146,12 +7191,16 @@
               entry.sw +
               ", '" +
               entry.type +
-              "')\">Edit</button>" +
+              "', " +
+              entry.index +
+              ')">Edit</button>' +
               '<button class="cfg-btn cfg-btn-danger" style="padding: 6px 12px; font-size: 0.76rem" onclick="removeSensorAutomation(' +
               entry.sw +
               ", '" +
               entry.type +
-              "')\">Remove</button>" +
+              "', " +
+              entry.index +
+              ')">Remove</button>' +
               "</div>" +
               "</div>"
             );
@@ -7256,48 +7305,6 @@
         refreshScheduleSaveActions();
       }
 
-      function createFutureScheduleSlotHTML(slotNumber) {
-        return (
-          '<div class="schedule-slot" data-slot="' +
-          (slotNumber - 1) +
-          '">' +
-          '<div class="schedule-slot-header">' +
-          '<div class="schedule-slot-title">Future Schedule ' +
-          slotNumber +
-          "</div>" +
-          '<div class="schedule-slot-actions" style="display: flex; align-items: center; gap: 10px;">' +
-          '<label class="sm-toggle">' +
-          '<input type="checkbox" class="future-enable" />' +
-          '<span class="sm-toggle-track"></span>' +
-          "</label>" +
-          '<button class="cfg-btn cfg-btn-danger" style="padding: 4px 10px; font-size: 0.72rem;" onclick="removeFutureScheduleSlot(this)">' +
-          '<svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>' +
-          "</button>" +
-          "</div>" +
-          "</div>" +
-          '<div class="schedule-row">' +
-          '<span class="schedule-label">Action:</span>' +
-          '<select class="cfg-input future-action" style="max-width: 140px">' +
-          '<option value="on">Turn ON</option>' +
-          '<option value="off">Turn OFF</option>' +
-          "</select>" +
-          "</div>" +
-          '<div class="schedule-row">' +
-          '<span class="schedule-label">Date:</span>' +
-          '<input class="cfg-input future-date" type="date" style="max-width: 160px" />' +
-          "</div>" +
-          '<div class="schedule-row">' +
-          '<span class="schedule-label">Time Range:</span>' +
-          '<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">' +
-          '<input class="cfg-input future-from" type="time" style="max-width: 140px" />' +
-          '<span style="font-size: 0.76rem; color: #64748b">to</span>' +
-          '<input class="cfg-input future-to" type="time" style="max-width: 140px" />' +
-          "</div>" +
-          "</div>" +
-          "</div>"
-        );
-      }
-
       function addFutureScheduleSlot(options) {
         futureScheduleCounter++;
         var container = document.getElementById("futureScheduleContainer");
@@ -7355,15 +7362,10 @@
             if (startB === null || endB === null || endB <= startB) continue;
 
             if (
-              getScheduleAction(schedules[i].action) ===
-                getScheduleAction(schedules[j].action) &&
               scheduleDaysOverlap(schedules[i].days, schedules[j].days) &&
               rangesOverlapMinutes(startA, endA, startB, endB)
             ) {
-              overlaps.push({
-                slot1: i + 1,
-                slot2: j + 1,
-              });
+              overlaps.push({ slot1: i + 1, slot2: j + 1 });
             }
           }
         }
@@ -7432,8 +7434,7 @@
         var overlaps = checkScheduleOverlap(schedules);
 
         if (overlaps.length > 0) {
-          var msg =
-            "Schedules with the same action cannot overlap on the same repeat days. ";
+          var msg = "Schedules cannot overlap on the same repeat days. ";
           overlaps.forEach(function (o) {
             msg +=
               "Schedule " +
@@ -7548,24 +7549,190 @@
       /* ══════════════════════════════════════════════════════════════
          FUTURE SCHEDULE
       ══════════════════════════════════════════════════════════════ */
+      function parseIsoDateToDay(dateStr) {
+        if (!dateStr || dateStr.length < 10) return null;
+        var p = dateStr.split("-");
+        if (p.length !== 3) return null;
+        var y = parseInt(p[0], 10);
+        var m = parseInt(p[1], 10);
+        var d = parseInt(p[2], 10);
+        if (!isFinite(y) || !isFinite(m) || !isFinite(d)) return null;
+        return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+      }
+
+      function normalizeFutureScheduleRecord(record) {
+        record = record || {};
+        var mode = String(record.dateMode || "").toLowerCase();
+        if (mode !== "before" && mode !== "after" && mode !== "range") {
+          mode = "range";
+        }
+        var legacyDate = record.date || "";
+        var legacyTime = record.time || "";
+        return {
+          enabled: !!record.enabled,
+          action: getScheduleAction(record.action),
+          dateMode: mode,
+          date: mode === "before" || mode === "after" ? legacyDate : "",
+          startDate: mode === "range" ? record.startDate || legacyDate : "",
+          endDate:
+            mode === "range"
+              ? record.endDate || record.startDate || legacyDate
+              : "",
+          fromTime: record.fromTime || legacyTime || "",
+          toTime: record.toTime || "",
+          legacyOneShot: !record.fromTime && !record.toTime && !!legacyTime,
+        };
+      }
+
+      function formatFutureScheduleDate(f) {
+        if (f.dateMode === "before") return "Before " + (f.date || "Not set");
+        if (f.dateMode === "after") return "After " + (f.date || "Not set");
+        if (f.startDate && f.endDate && f.startDate === f.endDate)
+          return f.startDate;
+        return (f.startDate || "Not set") + " to " + (f.endDate || "Not set");
+      }
+
+      function getFutureDateBounds(f) {
+        var MIN_D = -99999999;
+        var MAX_D = 99999999;
+        if (f.dateMode === "before") {
+          var d = parseIsoDateToDay(f.date);
+          return d === null ? null : { min: MIN_D, max: d - 1 };
+        }
+        if (f.dateMode === "after") {
+          var d2 = parseIsoDateToDay(f.date);
+          return d2 === null ? null : { min: d2 + 1, max: MAX_D };
+        }
+        var s = parseIsoDateToDay(f.startDate);
+        var e = parseIsoDateToDay(f.endDate);
+        if (s === null || e === null || e < s) return null;
+        return { min: s, max: e };
+      }
+
+      function toggleFutureDateMode(selectEl) {
+        var slot = selectEl.closest(".schedule-slot");
+        if (!slot) return;
+        var mode = selectEl.value;
+        var singleRow = slot.querySelector(".future-single-date-row");
+        var rangeRow = slot.querySelector(".future-range-date-row");
+        if (singleRow) singleRow.style.display = mode === "range" ? "none" : "";
+        if (rangeRow) rangeRow.style.display = mode === "range" ? "" : "none";
+      }
+
+      function createFutureScheduleSlotHTML(slotNumber) {
+        return (
+          '<div class="schedule-slot" data-slot="' +
+          (slotNumber - 1) +
+          '">' +
+          '<div class="schedule-slot-header">' +
+          '<div class="schedule-slot-title">Future Schedule ' +
+          slotNumber +
+          "</div>" +
+          '<div class="schedule-slot-actions" style="display:flex;align-items:center;gap:10px;">' +
+          '<label class="sm-toggle"><input type="checkbox" class="future-enable" checked /><span class="sm-toggle-track"></span></label>' +
+          '<button class="cfg-btn cfg-btn-danger" style="padding:4px 10px;font-size:0.72rem;" onclick="removeFutureScheduleSlot(this)">' +
+          '<svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>' +
+          "</button></div></div>" +
+          '<div class="schedule-row">' +
+          '<span class="schedule-label">Action:</span>' +
+          '<select class="cfg-input future-action" style="max-width:160px"><option value="on">Turn ON</option><option value="off">Turn OFF</option></select>' +
+          "</div>" +
+          '<div class="schedule-row">' +
+          '<span class="schedule-label">Date Type:</span>' +
+          '<select class="cfg-input future-date-mode" style="max-width:160px" onchange="toggleFutureDateMode(this)">' +
+          '<option value="range">Date Range</option>' +
+          '<option value="before">Before Date</option>' +
+          '<option value="after">After Date</option>' +
+          "</select></div>" +
+          '<div class="schedule-row future-single-date-row" style="display:none">' +
+          '<span class="schedule-label">Date:</span>' +
+          '<input class="cfg-input future-date" type="date" style="max-width:160px" />' +
+          "</div>" +
+          '<div class="schedule-row future-range-date-row">' +
+          '<span class="schedule-label">Date Range:</span>' +
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+          '<input class="cfg-input future-start-date" type="date" style="max-width:150px" />' +
+          '<span style="font-size:0.76rem;color:#64748b">to</span>' +
+          '<input class="cfg-input future-end-date" type="date" style="max-width:150px" />' +
+          "</div></div>" +
+          '<div class="schedule-row">' +
+          '<span class="schedule-label">Time Range:</span>' +
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+          '<input class="cfg-input future-from" type="time" style="max-width:140px" />' +
+          '<span style="font-size:0.76rem;color:#64748b">to</span>' +
+          '<input class="cfg-input future-to" type="time" style="max-width:140px" />' +
+          "</div></div></div>"
+        );
+      }
+
+      function renderFutureScheduleList(items) {
+        var list = document.getElementById("futureScheduleList");
+        if (!list) return;
+        if (!items.length) {
+          list.innerHTML =
+            '<div class="automation-empty">No future schedules saved yet.</div>';
+          return;
+        }
+        list.innerHTML = items
+          .map(function (entry) {
+            var s = normalizeFutureScheduleRecord(entry.data);
+            var rangeText = s.legacyOneShot
+              ? s.fromTime || "--:--"
+              : (s.fromTime || "--:--") + " to " + (s.toTime || "--:--");
+            return (
+              '<div class="automation-list-item">' +
+              '<div class="automation-list-main">' +
+              '<div class="automation-list-title">' +
+              escapeHtml(getSwitchDisplayName(entry.sw)) +
+              "</div>" +
+              '<div class="automation-list-meta">' +
+              escapeHtml(s.enabled ? "Enabled" : "Disabled") +
+              "\nAction: " +
+              escapeHtml(getActionLabel(s.action)) +
+              "\nDate: " +
+              escapeHtml(formatFutureScheduleDate(s)) +
+              "\nTime Range: " +
+              escapeHtml(rangeText) +
+              "</div></div>" +
+              '<div class="automation-list-actions">' +
+              '<button class="cfg-btn cfg-btn-secondary" style="padding:6px 12px;font-size:0.76rem" onclick="editFutureSchedule(' +
+              entry.sw +
+              "," +
+              entry.index +
+              ')">Edit</button>' +
+              '<button class="cfg-btn cfg-btn-danger" style="padding:6px 12px;font-size:0.76rem" onclick="removeFutureSchedule(' +
+              entry.sw +
+              "," +
+              entry.index +
+              ')">Remove</button>' +
+              "</div></div>"
+            );
+          })
+          .join("");
+      }
+
       function checkFutureScheduleOverlap(schedules) {
         var overlaps = [];
         for (var i = 0; i < schedules.length; i++) {
           if (!schedules[i].enabled) continue;
+          var boundsA = getFutureDateBounds(schedules[i]);
           var startA = timeToMinutes(schedules[i].fromTime);
           var endA = timeToMinutes(schedules[i].toTime);
-          if (startA === null || endA === null || endA <= startA) continue;
+          if (!boundsA || startA === null || endA === null || endA <= startA)
+            continue;
 
           for (var j = i + 1; j < schedules.length; j++) {
             if (!schedules[j].enabled) continue;
+            var boundsB = getFutureDateBounds(schedules[j]);
             var startB = timeToMinutes(schedules[j].fromTime);
             var endB = timeToMinutes(schedules[j].toTime);
-            if (startB === null || endB === null || endB <= startB) continue;
+            if (!boundsB || startB === null || endB === null || endB <= startB)
+              continue;
 
+            var datesOverlap =
+              boundsA.min <= boundsB.max && boundsA.max >= boundsB.min;
             if (
-              getScheduleAction(schedules[i].action) ===
-                getScheduleAction(schedules[j].action) &&
-              schedules[i].date === schedules[j].date &&
+              datesOverlap &&
               rangesOverlapMinutes(startA, endA, startB, endB)
             ) {
               overlaps.push({ slot1: i + 1, slot2: j + 1 });
@@ -7582,18 +7749,30 @@
 
         if (slots.length === 0) {
           validationDiv.innerHTML =
-            '<div class="schedule-error">No future schedules to save. Add at least one schedule.</div>';
+            '<div class="schedule-error">No future schedules to save.</div>';
           return;
         }
 
         var schedules = [];
-
         slots.forEach(function (slot) {
+          var mode = slot.querySelector(".future-date-mode").value;
           schedules.push(
             normalizeFutureScheduleRecord({
               enabled: slot.querySelector(".future-enable").checked,
               action: slot.querySelector(".future-action").value,
-              date: slot.querySelector(".future-date").value,
+              dateMode: mode,
+              date:
+                mode === "range"
+                  ? ""
+                  : slot.querySelector(".future-date").value,
+              startDate:
+                mode === "range"
+                  ? slot.querySelector(".future-start-date").value
+                  : "",
+              endDate:
+                mode === "range"
+                  ? slot.querySelector(".future-end-date").value
+                  : "",
               fromTime: slot.querySelector(".future-from").value,
               toTime: slot.querySelector(".future-to").value,
             }),
@@ -7601,39 +7780,29 @@
         });
 
         for (var i = 0; i < schedules.length; i++) {
-          var schedule = schedules[i];
-          if (!schedule.enabled) continue;
-
-          var startMin = timeToMinutes(schedule.fromTime);
-          var endMin = timeToMinutes(schedule.toTime);
-          if (!schedule.date) {
+          var s = schedules[i];
+          if (!s.enabled) continue;
+          if (!getFutureDateBounds(s)) {
             validationDiv.innerHTML =
               '<div class="schedule-error">Future Schedule ' +
               (i + 1) +
-              " needs a valid date.</div>";
+              " needs a valid Date / Date Range (End Date >= Start Date).</div>";
             return;
           }
-          if (startMin === null || endMin === null) {
+          var startMin = timeToMinutes(s.fromTime);
+          var endMin = timeToMinutes(s.toTime);
+          if (startMin === null || endMin === null || endMin <= startMin) {
             validationDiv.innerHTML =
               '<div class="schedule-error">Future Schedule ' +
               (i + 1) +
-              " needs valid From and To times.</div>";
-            return;
-          }
-          if (endMin <= startMin) {
-            validationDiv.innerHTML =
-              '<div class="schedule-error">Future Schedule ' +
-              (i + 1) +
-              " must have a Time Range where To is after From.</div>";
+              " needs a Time Range where To is after From.</div>";
             return;
           }
         }
 
         var overlaps = checkFutureScheduleOverlap(schedules);
-
         if (overlaps.length > 0) {
-          var msg =
-            "Future schedules with the same action cannot overlap on the same date. ";
+          var msg = "Conflict detected! Overlapping date and time ranges: ";
           overlaps.forEach(function (o) {
             msg +=
               "Future Schedule " +
@@ -7644,61 +7813,53 @@
           });
           validationDiv.innerHTML =
             '<div class="schedule-error">' + msg + "</div>";
-        } else {
-          var sw = document.getElementById("futureScheduleSwitch").value;
-          var slotCount = slots.length;
-          showPasswordModal(
-            "Enter user credentials to save future schedule",
-            function (data, user, pass) {
-              apiPost(
-                "/api/fschedules",
-                appendAdminCredentials(
-                  "sw=" +
-                    sw +
-                    "&data=" +
-                    encodeURIComponent(JSON.stringify(schedules)),
-                  user,
-                  pass,
-                ),
-              )
-                .then(function (d) {
-                  if (d.ok) {
-                    document.getElementById(
-                      "futureScheduleContainer",
-                    ).style.display = "none";
-                    clearAllFutureSchedules();
-                    validationDiv.innerHTML =
-                      '<div class="schedule-success">' +
-                      slotCount +
-                      " future schedule(s) saved successfully!</div>";
-                    setAutoSectionVisible(
-                      "futureScheduleList",
-                      "showFutureSchedulesBtn",
-                      true,
-                    );
-                    fetchAllAutomations(true);
-                  } else {
-                    validationDiv.innerHTML =
-                      '<div class="schedule-error">' +
-                      (d.error || "Save failed") +
-                      "</div>";
-                  }
-                })
-                .catch(function () {
-                  validationDiv.innerHTML =
-                    '<div class="schedule-error">Connection error</div>';
-                });
-            },
-          );
+          return;
         }
-      }
 
-      function clearAllFutureSchedules() {
-        var container = document.getElementById("futureScheduleContainer");
-        container.innerHTML = "";
-        futureScheduleCounter = 0;
-        document.getElementById("futureScheduleValidation").innerHTML = "";
-        refreshFutureScheduleSaveActions();
+        var sw = document.getElementById("futureScheduleSwitch").value;
+        showPasswordModal(
+          "Enter user credentials to save future schedule",
+          function (data, user, pass) {
+            apiPost(
+              "/api/fschedules",
+              appendAdminCredentials(
+                "sw=" +
+                  sw +
+                  "&data=" +
+                  encodeURIComponent(JSON.stringify(schedules)),
+                user,
+                pass,
+              ),
+            )
+              .then(function (d) {
+                if (d.ok) {
+                  document.getElementById(
+                    "futureScheduleContainer",
+                  ).style.display = "none";
+                  clearAllFutureSchedules();
+                  validationDiv.innerHTML =
+                    '<div class="schedule-success">' +
+                    schedules.length +
+                    " future schedule(s) saved successfully!</div>";
+                  setAutoSectionVisible(
+                    "futureScheduleList",
+                    "showFutureSchedulesBtn",
+                    true,
+                  );
+                  fetchAllAutomations(true);
+                } else {
+                  validationDiv.innerHTML =
+                    '<div class="schedule-error">' +
+                    escapeHtml(d.error || "Save failed") +
+                    "</div>";
+                }
+              })
+              .catch(function () {
+                validationDiv.innerHTML =
+                  '<div class="schedule-error">Connection error</div>';
+              });
+          },
+        );
       }
 
       function loadFutureSchedulesForSwitch(focusIndex, options) {
@@ -7719,29 +7880,40 @@
         return srcPromise.then(function (arr) {
           if (!Array.isArray(arr)) return;
           arr.forEach(function (s) {
-            var schedule = normalizeFutureScheduleRecord(s);
+            var f = normalizeFutureScheduleRecord(s);
             addFutureScheduleSlot({ suppressSaveButton: true });
             var slots = document.querySelectorAll(
               "#futureScheduleContainer .schedule-slot",
             );
             var slot = slots[slots.length - 1];
-            slot.querySelector(".future-enable").checked = schedule.enabled;
-            slot.querySelector(".future-action").value = schedule.action;
-            slot.querySelector(".future-date").value = schedule.date || "";
-            slot.querySelector(".future-from").value = schedule.fromTime || "";
-            slot.querySelector(".future-to").value = schedule.toTime || "";
+            slot.querySelector(".future-enable").checked = f.enabled;
+            slot.querySelector(".future-action").value = f.action;
+            var modeSel = slot.querySelector(".future-date-mode");
+            modeSel.value = f.dateMode;
+            toggleFutureDateMode(modeSel);
+            slot.querySelector(".future-date").value = f.date || "";
+            slot.querySelector(".future-start-date").value = f.startDate || "";
+            slot.querySelector(".future-end-date").value = f.endDate || "";
+            slot.querySelector(".future-from").value = f.fromTime || "";
+            slot.querySelector(".future-to").value = f.toTime || "";
           });
-
           setVisibleScheduleSlot(
             "futureScheduleContainer",
             options && typeof options.onlyIndex === "number"
               ? options.onlyIndex
               : undefined,
           );
-          if (typeof focusIndex === "number") {
+          if (typeof focusIndex === "number")
             highlightSlot("futureScheduleContainer", focusIndex);
-          }
         });
+      }
+
+      function clearAllFutureSchedules() {
+        var container = document.getElementById("futureScheduleContainer");
+        container.innerHTML = "";
+        futureScheduleCounter = 0;
+        document.getElementById("futureScheduleValidation").innerHTML = "";
+        refreshFutureScheduleSaveActions();
       }
 
       function removeTimer(sw) {
@@ -7857,134 +8029,6 @@
               })
               .catch(function (err) {
                 alert(err && err.message ? err.message : "Connection error");
-              });
-          },
-        );
-      }
-
-      function editSensorAutomation(sw, type) {
-        var switchIndex = parseInt(sw, 10) || 0;
-        var sensorType = String(type || "").toLowerCase();
-        var entry = sensorAutomationListCache.find(function (item) {
-          return (
-            (parseInt(item.sw, 10) || 0) === switchIndex &&
-            item.type === sensorType
-          );
-        });
-        if (!entry) {
-          alert("Sensor automation not found.");
-          return;
-        }
-        var automation = entry.data || {};
-
-        if (sensorType === "temp") {
-          document.getElementById("tempSwitch").value = String(switchIndex);
-          document.getElementById("tempCondition").value =
-            automation.condition || "below";
-          document.getElementById("tempAction").value =
-            automation.action === "off" ? "off" : "on";
-          document.getElementById("tempEnable").checked = !!automation.enabled;
-          if (automation.condition === "between") {
-            document.getElementById("tempMin").value =
-              automation.min !== undefined && automation.min !== null
-                ? automation.min
-                : "";
-            document.getElementById("tempMax").value =
-              automation.max !== undefined && automation.max !== null
-                ? automation.max
-                : "";
-          } else {
-            document.getElementById("tempValue").value =
-              automation.value !== undefined && automation.value !== null
-                ? automation.value
-                : "";
-          }
-          toggleTempBetween();
-          activatePanel("panel-auto-sensor-temp", "automation");
-        } else if (sensorType === "humid") {
-          document.getElementById("humidSwitch").value = String(switchIndex);
-          document.getElementById("humidCondition").value =
-            automation.condition || "below";
-          document.getElementById("humidAction").value =
-            automation.action === "off" ? "off" : "on";
-          document.getElementById("humidEnable").checked = !!automation.enabled;
-          if (automation.condition === "between") {
-            document.getElementById("humidMin").value =
-              automation.min !== undefined && automation.min !== null
-                ? automation.min
-                : "";
-            document.getElementById("humidMax").value =
-              automation.max !== undefined && automation.max !== null
-                ? automation.max
-                : "";
-          } else {
-            document.getElementById("humidValue").value =
-              automation.value !== undefined && automation.value !== null
-                ? automation.value
-                : "";
-          }
-          toggleHumidBetween();
-          activatePanel("panel-auto-sensor-humid", "automation");
-        } else {
-          var offsetValue =
-            automation.offsetMinutes !== undefined &&
-            automation.offsetMinutes !== null
-              ? automation.offsetMinutes
-              : automation.offset;
-          document.getElementById("sunSwitch").value = String(switchIndex);
-          document.getElementById("sunCondition").value =
-            automation.condition || "after_sunset";
-          document.getElementById("sunOffset").value =
-            offsetValue !== undefined && offsetValue !== null ? offsetValue : 0;
-          document.getElementById("sunAction").value =
-            automation.action === "off" ? "off" : "on";
-          document.getElementById("sunEnable").checked = !!automation.enabled;
-          activatePanel("panel-auto-sensor-sun", "automation");
-        }
-      }
-
-      function removeSensorAutomation(sw, type) {
-        var switchIndex = parseInt(sw, 10) || 0;
-        var sensorType = String(type || "").toLowerCase();
-        var sensorLabel = getSensorAutomationTypeLabel(sensorType);
-        var switchName = getSwitchDisplayName(switchIndex);
-
-        if (
-          !confirm(
-            "Remove " +
-              sensorLabel +
-              " automation for " +
-              switchName +
-              " from ESP storage?",
-          )
-        ) {
-          return;
-        }
-
-        showPasswordModal(
-          "Enter user credentials to remove " + sensorLabel + " automation",
-          function (data, user, pass) {
-            apiPost(
-              "/api/sensor/clear",
-              appendAdminCredentials(
-                "sw=" +
-                  encodeURIComponent(String(switchIndex)) +
-                  "&type=" +
-                  encodeURIComponent(sensorType),
-                user,
-                pass,
-              ),
-            )
-              .then(function (d) {
-                if (d.ok) {
-                  alert("Sensor automation removed!");
-                  loadSensorAutomationList();
-                } else {
-                  alert(d.error || "Failed to remove sensor automation");
-                }
-              })
-              .catch(function () {
-                alert("Connection error");
               });
           },
         );
@@ -10382,146 +10426,508 @@
         }
       }
 
-      function saveTempControl() {
-        var switchId = document.getElementById("tempSwitch").value;
-        var condition = document.getElementById("tempCondition").value;
-        var action = document.getElementById("tempAction").value;
-        var enabled = document.getElementById("tempEnable").checked;
+      function getSensorRulesForSwitch(sw, type) {
+        var sObj = (autoCache.sensors && autoCache.sensors[sw]) || {};
+        var raw = sObj[type];
+        if (Array.isArray(raw)) return raw.slice();
+        return hasSensorAutomationData(raw) ? [raw] : [];
+      }
 
-        var settings = {
-          switchId: switchId,
-          condition: condition,
-          action: action,
-          enabled: enabled,
-        };
+      // --- Numeric Sensor (Temp / Humid) Interval Math ---
+      function getNumericRuleIntervalJs(rule, isHumidity) {
+        var minL = isHumidity ? 0 : -40;
+        var maxL = isHumidity ? 100 : 85;
+        var c = rule.condition;
+        if (c === "below") {
+          var v = parseFloat(rule.value);
+          if (!isFinite(v) || v < minL || v > maxL) return null;
+          return { lo: -1e9, loInc: false, hi: v, hiInc: false };
+        }
+        if (c === "above") {
+          var v2 = parseFloat(rule.value);
+          if (!isFinite(v2) || v2 < minL || v2 > maxL) return null;
+          return { lo: v2, loInc: false, hi: 1e9, hiInc: false };
+        }
+        if (c === "equal") {
+          var v3 = parseFloat(rule.value);
+          if (!isFinite(v3) || v3 < minL || v3 > maxL) return null;
+          return { lo: v3 - 0.5, loInc: false, hi: v3 + 0.5, hiInc: false };
+        }
+        if (c === "between") {
+          var lo = parseFloat(rule.min);
+          var hi = parseFloat(rule.max);
+          if (
+            !isFinite(lo) ||
+            !isFinite(hi) ||
+            lo < minL ||
+            hi > maxL ||
+            lo >= hi
+          )
+            return null;
+          return { lo: lo, loInc: true, hi: hi, hiInc: true };
+        }
+        return null;
+      }
 
-        if (condition === "between") {
-          settings.min = document.getElementById("tempMin").value;
-          settings.max = document.getElementById("tempMax").value;
-          if (!settings.min || !settings.max) {
-            alert("Please enter both minimum and maximum temperature values.");
+      function numericIntervalsOverlapJs(a, b) {
+        var EPS = 1e-4;
+        var aBeforeB =
+          a.lo < b.hi - EPS ||
+          (Math.abs(a.lo - b.hi) <= EPS && a.loInc && b.hiInc);
+        var bBeforeA =
+          b.lo < a.hi - EPS ||
+          (Math.abs(b.lo - a.hi) <= EPS && b.loInc && a.hiInc);
+        return aBeforeB && bBeforeA;
+      }
+
+      // --- Sun Circular Interval Math ---
+      function wrapDayMinJs(m) {
+        return ((m % 1440) + 1440) % 1440;
+      }
+
+      function getSunIntervalJs(rule, sr, ss) {
+        var off =
+          parseInt(
+            rule.offsetMinutes !== undefined ? rule.offsetMinutes : rule.offset,
+            10,
+          ) || 0;
+        if (off < -180 || off > 180) return null;
+        var c = rule.condition;
+        var s, e;
+        if (c === "between_sunset_sunrise") {
+          s = wrapDayMinJs(ss + off);
+          e = wrapDayMinJs(sr + off);
+        } else if (c === "between_sunrise_sunset") {
+          s = wrapDayMinJs(sr + off);
+          e = wrapDayMinJs(ss + off);
+        } else if (c === "after_sunset") {
+          s = wrapDayMinJs(ss + off);
+          e = wrapDayMinJs(sr);
+        } else if (c === "before_sunrise") {
+          s = wrapDayMinJs(ss);
+          e = wrapDayMinJs(sr + off);
+        } else if (c === "after_sunrise") {
+          s = wrapDayMinJs(sr + off);
+          e = wrapDayMinJs(ss);
+        } else if (c === "before_sunset") {
+          s = wrapDayMinJs(sr);
+          e = wrapDayMinJs(ss + off);
+        } else return null;
+        return s === e ? null : { s: s, e: e };
+      }
+
+      function sunIntervalsOverlapJs(a, b) {
+        var segsA =
+          a.s < a.e
+            ? [[a.s, a.e]]
+            : [
+                [a.s, 1440],
+                [0, a.e],
+              ];
+        var segsB =
+          b.s < b.e
+            ? [[b.s, b.e]]
+            : [
+                [b.s, 1440],
+                [0, b.e],
+              ];
+        for (var i = 0; i < segsA.length; i++) {
+          for (var j = 0; j < segsB.length; j++) {
+            if (
+              rangesOverlapMinutes(
+                segsA[i][0],
+                segsA[i][1],
+                segsB[j][0],
+                segsB[j][1],
+              )
+            )
+              return true;
+          }
+        }
+        return false;
+      }
+
+      function findSensorConflict(type, rules, candidate, skipIndex) {
+        if (!candidate.enabled) return null;
+        for (var i = 0; i < rules.length; i++) {
+          if (i === skipIndex || !rules[i].enabled) continue;
+          if (type === "sun") {
+            var a1 = getSunIntervalJs(
+              candidate,
+              cachedSunTimes.srMin,
+              cachedSunTimes.ssMin,
+            );
+            var b1 = getSunIntervalJs(
+              rules[i],
+              cachedSunTimes.srMin,
+              cachedSunTimes.ssMin,
+            );
+            var a2 = getSunIntervalJs(candidate, 360, 1080);
+            var b2 = getSunIntervalJs(rules[i], 360, 1080);
+            if (
+              (a1 && b1 && sunIntervalsOverlapJs(a1, b1)) ||
+              (a2 && b2 && sunIntervalsOverlapJs(a2, b2))
+            ) {
+              return { index: i, rule: rules[i] };
+            }
+          } else {
+            var isHum = type === "humid";
+            var intA = getNumericRuleIntervalJs(candidate, isHum);
+            var intB = getNumericRuleIntervalJs(rules[i], isHum);
+            if (intA && intB && numericIntervalsOverlapJs(intA, intB)) {
+              return { index: i, rule: rules[i] };
+            }
+          }
+        }
+        return null;
+      }
+
+      function setSensorEditMode(type, editInfo) {
+        editingSensorState[type] = editInfo;
+        var btnId =
+          type === "temp"
+            ? "saveTempBtn"
+            : type === "humid"
+              ? "saveHumidBtn"
+              : "saveSunBtn";
+        var cancelId =
+          type === "temp"
+            ? "tempCancelEditBtn"
+            : type === "humid"
+              ? "humidCancelEditBtn"
+              : "sunCancelEditBtn";
+        var label =
+          type === "temp"
+            ? "Temperature Rule"
+            : type === "humid"
+              ? "Humidity Rule"
+              : "Sun Rule";
+        var btn = document.getElementById(btnId);
+        var cancelBtn = document.getElementById(cancelId);
+        if (btn)
+          btn.textContent = editInfo ? "Update " + label : "Add " + label;
+        if (cancelBtn) cancelBtn.style.display = editInfo ? "" : "none";
+      }
+
+      function cancelSensorEdit(type) {
+        setSensorEditMode(type, null);
+        var valId =
+          type === "temp"
+            ? "tempValidation"
+            : type === "humid"
+              ? "humidValidation"
+              : "sunValidation";
+        var el = document.getElementById(valId);
+        if (el) el.innerHTML = "";
+      }
+
+      function renderPerSensorRuleLists() {
+        ["temp", "humid", "sun"].forEach(function (type) {
+          var listEl = document.getElementById(type + "RuleList");
+          var cntEl = document.getElementById(type + "RuleListCount");
+          var items = sensorAutomationListCache.filter(function (e) {
+            return e.type === type;
+          });
+          if (cntEl) cntEl.textContent = String(items.length);
+          if (!listEl) return;
+          if (!items.length) {
+            listEl.innerHTML =
+              '<div class="automation-empty">No rules saved yet.</div>';
             return;
           }
+          listEl.innerHTML = items
+            .map(function (entry) {
+              var a = entry.data || {};
+              return (
+                '<div class="automation-list-item">' +
+                '<div class="automation-list-main">' +
+                '<div class="automation-list-title">' +
+                escapeHtml(getSwitchDisplayName(entry.sw)) +
+                " — Rule #" +
+                (entry.index + 1) +
+                "</div>" +
+                '<div class="automation-list-meta">' +
+                escapeHtml(a.enabled ? "Enabled" : "Disabled") +
+                "  •  " +
+                escapeHtml(getActionLabel(a.action)) +
+                "\n" +
+                escapeHtml(formatSensorAutomationCondition(type, a)) +
+                "</div></div>" +
+                '<div class="automation-list-actions">' +
+                '<button class="cfg-btn cfg-btn-secondary" style="padding:6px 12px;font-size:0.76rem" onclick="editSensorAutomation(' +
+                entry.sw +
+                ",'" +
+                type +
+                "'," +
+                entry.index +
+                ')">Edit</button>' +
+                '<button class="cfg-btn cfg-btn-danger" style="padding:6px 12px;font-size:0.76rem" onclick="removeSensorAutomation(' +
+                entry.sw +
+                ",'" +
+                type +
+                "'," +
+                entry.index +
+                ')">Remove</button>' +
+                "</div></div>"
+              );
+            })
+            .join("");
+        });
+      }
+
+      function commitSensorRule(type, sw, candidate) {
+        var valId =
+          type === "temp"
+            ? "tempValidation"
+            : type === "humid"
+              ? "humidValidation"
+              : "sunValidation";
+        var valDiv = document.getElementById(valId);
+        var endpoint =
+          type === "temp"
+            ? "/api/sensor/temp"
+            : type === "humid"
+              ? "/api/sensor/humid"
+              : "/api/sensor/sun";
+        var editInfo = editingSensorState[type];
+        var isEditingSameSwitch = editInfo && editInfo.sw === sw;
+        var skipIndex = isEditingSameSwitch ? editInfo.index : -1;
+
+        var existing = getSensorRulesForSwitch(sw, type);
+        var conflict = findSensorConflict(type, existing, candidate, skipIndex);
+        if (conflict) {
+          valDiv.innerHTML =
+            '<div class="schedule-error">Conflict with Rule #' +
+            (conflict.index + 1) +
+            " (" +
+            escapeHtml(formatSensorAutomationCondition(type, conflict.rule)) +
+            " → " +
+            escapeHtml(getActionLabel(conflict.rule.action)) +
+            "). Overlapping rules are not allowed on the same device.</div>";
+          return;
+        }
+
+        var nextRules = existing.slice();
+        if (
+          isEditingSameSwitch &&
+          editInfo.index >= 0 &&
+          editInfo.index < nextRules.length
+        ) {
+          nextRules[editInfo.index] = candidate;
         } else {
-          settings.value = document.getElementById("tempValue").value;
-          if (!settings.value) {
-            alert("Please enter a temperature value.");
-            return;
-          }
+          nextRules.push(candidate);
         }
 
         showPasswordModal(
-          "Enter user credentials to save temperature control",
+          "Enter user credentials to save " +
+            getSensorAutomationTypeLabel(type) +
+            " rule",
           function (data, user, pass) {
             apiPost(
-              "/api/sensor/temp",
+              endpoint,
               appendAdminCredentials(
-                "data=" + encodeURIComponent(JSON.stringify(settings)),
+                "sw=" +
+                  sw +
+                  "&data=" +
+                  encodeURIComponent(JSON.stringify(nextRules)),
                 user,
                 pass,
               ),
             )
               .then(function (d) {
                 if (d.ok) {
-                  alert("Temperature control settings saved successfully!");
+                  setSensorEditMode(type, null);
+                  valDiv.innerHTML =
+                    '<div class="schedule-success">Saved successfully! (' +
+                    nextRules.length +
+                    " rule(s) active on this device)</div>";
                   fetchAllAutomations(true);
                 } else {
-                  alert(d.error || "Save failed");
+                  valDiv.innerHTML =
+                    '<div class="schedule-error">' +
+                    escapeHtml(d.error || "Save failed") +
+                    "</div>";
                 }
               })
               .catch(function () {
-                alert("Connection error");
+                valDiv.innerHTML =
+                  '<div class="schedule-error">Connection error</div>';
               });
           },
         );
+      }
+
+      function saveTempControl() {
+        var sw = parseInt(document.getElementById("tempSwitch").value, 10) || 0;
+        var condition = document.getElementById("tempCondition").value;
+        var candidate = {
+          condition: condition,
+          action: document.getElementById("tempAction").value,
+          enabled: document.getElementById("tempEnable").checked,
+        };
+        if (condition === "between") {
+          candidate.min = parseFloat(document.getElementById("tempMin").value);
+          candidate.max = parseFloat(document.getElementById("tempMax").value);
+        } else {
+          candidate.value = parseFloat(
+            document.getElementById("tempValue").value,
+          );
+        }
+        if (!getNumericRuleIntervalJs(candidate, false)) {
+          document.getElementById("tempValidation").innerHTML =
+            '<div class="schedule-error">Enter valid temperature value(s) (-40°C to 85°C, with Min &lt; Max for Between).</div>';
+          return;
+        }
+        commitSensorRule("temp", sw, candidate);
       }
 
       function saveHumidControl() {
-        var switchId = document.getElementById("humidSwitch").value;
+        var sw =
+          parseInt(document.getElementById("humidSwitch").value, 10) || 0;
         var condition = document.getElementById("humidCondition").value;
-        var action = document.getElementById("humidAction").value;
-        var enabled = document.getElementById("humidEnable").checked;
-
-        var settings = {
-          switchId: switchId,
+        var candidate = {
           condition: condition,
-          action: action,
-          enabled: enabled,
+          action: document.getElementById("humidAction").value,
+          enabled: document.getElementById("humidEnable").checked,
         };
-
         if (condition === "between") {
-          settings.min = document.getElementById("humidMin").value;
-          settings.max = document.getElementById("humidMax").value;
-          if (!settings.min || !settings.max) {
-            alert("Please enter both minimum and maximum humidity values.");
-            return;
-          }
+          candidate.min = parseFloat(document.getElementById("humidMin").value);
+          candidate.max = parseFloat(document.getElementById("humidMax").value);
         } else {
-          settings.value = document.getElementById("humidValue").value;
-          if (!settings.value) {
-            alert("Please enter a humidity value.");
-            return;
-          }
+          candidate.value = parseFloat(
+            document.getElementById("humidValue").value,
+          );
         }
-
-        showPasswordModal(
-          "Enter user credentials to save humidity control",
-          function (data, user, pass) {
-            apiPost(
-              "/api/sensor/humid",
-              appendAdminCredentials(
-                "data=" + encodeURIComponent(JSON.stringify(settings)),
-                user,
-                pass,
-              ),
-            )
-              .then(function (d) {
-                if (d.ok) {
-                  alert("Humidity control settings saved successfully!");
-                  fetchAllAutomations(true);
-                } else {
-                  alert(d.error || "Save failed");
-                }
-              })
-              .catch(function () {
-                alert("Connection error");
-              });
-          },
-        );
+        if (!getNumericRuleIntervalJs(candidate, true)) {
+          document.getElementById("humidValidation").innerHTML =
+            '<div class="schedule-error">Enter valid humidity value(s) (0% to 100%, with Min &lt; Max for Between).</div>';
+          return;
+        }
+        commitSensorRule("humid", sw, candidate);
       }
 
       function saveSunControl() {
-        var switchId = document.getElementById("sunSwitch").value;
-        var condition = document.getElementById("sunCondition").value;
-        var offset = document.getElementById("sunOffset").value || 0;
-        var action = document.getElementById("sunAction").value;
-        var enabled = document.getElementById("sunEnable").checked;
-
-        var settings = {
-          switchId: switchId,
-          condition: condition,
-          offsetMinutes: parseInt(offset),
-          action: action,
-          enabled: enabled,
+        var sw = parseInt(document.getElementById("sunSwitch").value, 10) || 0;
+        var offset =
+          parseInt(document.getElementById("sunOffset").value, 10) || 0;
+        var candidate = {
+          condition: document.getElementById("sunCondition").value,
+          offsetMinutes: offset,
+          action: document.getElementById("sunAction").value,
+          enabled: document.getElementById("sunEnable").checked,
         };
+        if (!getSunIntervalJs(candidate, 360, 1080)) {
+          document.getElementById("sunValidation").innerHTML =
+            '<div class="schedule-error">Offset must be between -180 and +180 minutes.</div>';
+          return;
+        }
+        commitSensorRule("sun", sw, candidate);
+      }
 
+      function editSensorAutomation(sw, type, index) {
+        var switchIndex = parseInt(sw, 10) || 0;
+        var ruleIdx = parseInt(index, 10) || 0;
+        var sensorType = String(type || "").toLowerCase();
+        var rules = getSensorRulesForSwitch(switchIndex, sensorType);
+        var a = rules[ruleIdx];
+        if (!a) {
+          alert("Sensor rule not found.");
+          return;
+        }
+
+        setSensorEditMode(sensorType, { sw: switchIndex, index: ruleIdx });
+        if (sensorType === "temp") {
+          document.getElementById("tempSwitch").value = String(switchIndex);
+          document.getElementById("tempCondition").value =
+            a.condition || "below";
+          document.getElementById("tempAction").value =
+            a.action === "off" ? "off" : "on";
+          document.getElementById("tempEnable").checked = !!a.enabled;
+          if (a.condition === "between") {
+            document.getElementById("tempMin").value = a.min ?? "";
+            document.getElementById("tempMax").value = a.max ?? "";
+          } else {
+            document.getElementById("tempValue").value = a.value ?? "";
+          }
+          toggleTempBetween();
+          activatePanel("panel-auto-sensor-temp", "automation");
+        } else if (sensorType === "humid") {
+          document.getElementById("humidSwitch").value = String(switchIndex);
+          document.getElementById("humidCondition").value =
+            a.condition || "below";
+          document.getElementById("humidAction").value =
+            a.action === "off" ? "off" : "on";
+          document.getElementById("humidEnable").checked = !!a.enabled;
+          if (a.condition === "between") {
+            document.getElementById("humidMin").value = a.min ?? "";
+            document.getElementById("humidMax").value = a.max ?? "";
+          } else {
+            document.getElementById("humidValue").value = a.value ?? "";
+          }
+          toggleHumidBetween();
+          activatePanel("panel-auto-sensor-humid", "automation");
+        } else {
+          document.getElementById("sunSwitch").value = String(switchIndex);
+          document.getElementById("sunCondition").value =
+            a.condition || "after_sunset";
+          document.getElementById("sunOffset").value =
+            a.offsetMinutes ?? a.offset ?? 0;
+          document.getElementById("sunAction").value =
+            a.action === "off" ? "off" : "on";
+          document.getElementById("sunEnable").checked = !!a.enabled;
+          activatePanel("panel-auto-sensor-sun", "automation");
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function removeSensorAutomation(sw, type, index) {
+        var switchIndex = parseInt(sw, 10) || 0;
+        var ruleIdx = parseInt(index, 10) || 0;
+        var sensorType = String(type || "").toLowerCase();
+        var endpoint =
+          sensorType === "temp"
+            ? "/api/sensor/temp"
+            : sensorType === "humid"
+              ? "/api/sensor/humid"
+              : "/api/sensor/sun";
+        var rules = getSensorRulesForSwitch(switchIndex, sensorType);
+        if (ruleIdx < 0 || ruleIdx >= rules.length) return;
+
+        if (
+          !confirm(
+            "Remove " +
+              getSensorAutomationTypeLabel(sensorType) +
+              " Rule #" +
+              (ruleIdx + 1) +
+              " for " +
+              getSwitchDisplayName(switchIndex) +
+              "?",
+          )
+        ) {
+          return;
+        }
+
+        rules.splice(ruleIdx, 1);
         showPasswordModal(
-          "Enter user credentials to save sunset/sunrise control",
+          "Enter user credentials to remove sensor rule",
           function (data, user, pass) {
             apiPost(
-              "/api/sensor/sun",
+              endpoint,
               appendAdminCredentials(
-                "data=" + encodeURIComponent(JSON.stringify(settings)),
+                "sw=" +
+                  switchIndex +
+                  "&data=" +
+                  encodeURIComponent(JSON.stringify(rules)),
                 user,
                 pass,
               ),
             )
               .then(function (d) {
                 if (d.ok) {
-                  alert("Sunset/Sunrise control settings saved successfully!");
+                  setSensorEditMode(sensorType, null);
                   fetchAllAutomations(true);
                 } else {
-                  alert(d.error || "Save failed");
+                  alert(d.error || "Failed to remove rule");
                 }
               })
               .catch(function () {

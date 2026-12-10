@@ -2564,7 +2564,12 @@ String getFutureStartTime(JsonObject obj) {
 
 String getFutureEndTime(JsonObject obj) { return obj["toTime"].as<String>(); }
 
-bool rangesOverlapMinutes(int startA, int endA, int startB, int endB) { return startA < endB && endA > startB; }
+// ============================================================================
+// UNIFIED AUTOMATION CONFLICT & INTERVAL ENGINE (NO ARTIFICIAL RULE CAP)
+// ============================================================================
+bool rangesOverlapMinutes(int startA, int endA, int startB, int endB) {
+  return startA < endB && endA > startB;
+}
 
 bool scheduleDaysOverlap(JsonArray daysA, JsonArray daysB) {
   for (JsonVariant dayA : daysA) {
@@ -2575,6 +2580,92 @@ bool scheduleDaysOverlap(JsonArray daysA, JsonArray daysB) {
     }
   }
   return false;
+}
+
+// Convert "YYYY-MM-DD" to a continuous day number (returns -1 if invalid)
+long parseIsoDateToDay(const String &dateStr) {
+  if (dateStr.length() < 10 || dateStr.charAt(4) != '-' || dateStr.charAt(7) != '-')
+    return -1;
+  int y = dateStr.substring(0, 4).toInt();
+  int m = dateStr.substring(5, 7).toInt();
+  int d = dateStr.substring(8, 10).toInt();
+  if (y < 2000 || y > 2199 || m < 1 || m > 12 || d < 1 || d > 31)
+    return -1;
+  // Howard Hinnant civil-from-days algorithm
+  y -= (m <= 2);
+  long era = (y >= 0 ? y : y - 399) / 400;
+  unsigned yoe = (unsigned)(y - era * 400);
+  unsigned doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+  unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+  return era * 146097L + (long)doe - 719468L;
+}
+
+// Normalizes single legacy object OR array into a JsonArray inside `doc`
+bool parseSensorRulesArray(const String &raw, JsonDocument &doc) {
+  doc.clear();
+  if (raw.isEmpty()) {
+    doc.to<JsonArray>();
+    return true;
+  }
+  if (deserializeJson(doc, raw))
+    return false;
+  if (doc.is<JsonArray>())
+    return true;
+  if (doc.is<JsonObject>()) {
+    JsonDocument wrapped;
+    JsonArray arr = wrapped.to<JsonArray>();
+    if (doc.as<JsonObject>().size() > 0) {
+      arr.add(doc.as<JsonObject>());
+    }
+    doc = wrapped;
+    return true;
+  }
+  return false;
+}
+
+// Extracts [minDay, maxDay] closed day bounds for a Future Schedule rule
+bool getFutureDateBounds(JsonObject obj, long &minDay, long &maxDay, String &modeOut) {
+  const long DAY_MIN = -9999999L;
+  const long DAY_MAX = 9999999L;
+
+  String mode = obj["dateMode"].as<String>();
+  mode.trim();
+  mode.toLowerCase();
+
+  if (mode == "before") {
+    long d = parseIsoDateToDay(obj["date"].as<String>());
+    if (d < 0)
+      return false;
+    minDay = DAY_MIN;
+    maxDay = d - 1; // strictly before `date`
+    modeOut = "before";
+    return true;
+  }
+  if (mode == "after") {
+    long d = parseIsoDateToDay(obj["date"].as<String>());
+    if (d < 0)
+      return false;
+    minDay = d + 1; // strictly after `date`
+    maxDay = DAY_MAX;
+    modeOut = "after";
+    return true;
+  }
+
+  // "range" OR legacy single-date record
+  String startStr = obj["startDate"].as<String>();
+  String endStr = obj["endDate"].as<String>();
+  if (startStr.isEmpty() && endStr.isEmpty()) {
+    startStr = obj["date"].as<String>();
+    endStr = startStr;
+  }
+  long s = parseIsoDateToDay(startStr);
+  long e = parseIsoDateToDay(endStr);
+  if (s < 0 || e < 0 || e < s)
+    return false;
+  minDay = s;
+  maxDay = e;
+  modeOut = "range";
+  return true;
 }
 
 bool validateRecurringSchedulesData(const String &data, String &error) {
@@ -2589,7 +2680,7 @@ bool validateRecurringSchedulesData(const String &data, String &error) {
     return false;
   }
 
-  for (int i = 0; i < arr.size(); i++) {
+  for (int i = 0; i < (int)arr.size(); i++) {
     JsonObject entry = arr[i].as<JsonObject>();
     if (!entry["enabled"].as<bool>())
       continue;
@@ -2599,20 +2690,21 @@ bool validateRecurringSchedulesData(const String &data, String &error) {
     JsonArray days = entry["days"].as<JsonArray>();
 
     if (fromMin < 0 || toMin < 0) {
-      error = "Each enabled schedule needs valid From and To times";
+      error = "Schedule " + String(i + 1) + " needs valid From and To times";
       return false;
     }
     if (toMin <= fromMin) {
-      error = "Each enabled schedule needs a Time Range where To is after From";
+      error = "Schedule " + String(i + 1) + " needs To time after From time";
       return false;
     }
     if (days.isNull() || days.size() == 0) {
-      error = "Each enabled schedule needs at least one repeat day";
+      error = "Schedule " + String(i + 1) + " needs at least one repeat day";
       return false;
     }
   }
 
-  for (int i = 0; i < arr.size(); i++) {
+  // Block ANY time overlap on shared repeat days (ON or OFF)
+  for (int i = 0; i < (int)arr.size(); i++) {
     JsonObject entryA = arr[i].as<JsonObject>();
     if (!entryA["enabled"].as<bool>())
       continue;
@@ -2620,7 +2712,7 @@ bool validateRecurringSchedulesData(const String &data, String &error) {
     int endA = parseClockMinutes(getRecurringEndTime(entryA));
     JsonArray daysA = entryA["days"].as<JsonArray>();
 
-    for (int j = i + 1; j < arr.size(); j++) {
+    for (int j = i + 1; j < (int)arr.size(); j++) {
       JsonObject entryB = arr[j].as<JsonObject>();
       if (!entryB["enabled"].as<bool>())
         continue;
@@ -2628,9 +2720,8 @@ bool validateRecurringSchedulesData(const String &data, String &error) {
       int endB = parseClockMinutes(getRecurringEndTime(entryB));
       JsonArray daysB = entryB["days"].as<JsonArray>();
 
-      if (getScheduleActionValue(entryA, "on") == getScheduleActionValue(entryB, "on") &&
-          scheduleDaysOverlap(daysA, daysB) && rangesOverlapMinutes(startA, endA, startB, endB)) {
-        error = "Schedules with the same action cannot overlap on the same repeat days";
+      if (scheduleDaysOverlap(daysA, daysB) && rangesOverlapMinutes(startA, endA, startB, endB)) {
+        error = "Conflict: Schedule " + String(i + 1) + " overlaps with Schedule " + String(j + 1) + " on the same repeat day(s)";
         return false;
       }
     }
@@ -2650,60 +2741,279 @@ bool validateFutureSchedulesData(const String &data, String &error) {
     return false;
   }
 
-  for (int i = 0; i < arr.size(); i++) {
+  for (int i = 0; i < (int)arr.size(); i++) {
     JsonObject entry = arr[i].as<JsonObject>();
     if (!entry["enabled"].as<bool>())
       continue;
 
-    String date = entry["date"].as<String>();
+    long minD, maxD;
+    String mode;
+    if (!getFutureDateBounds(entry, minD, maxD, mode)) {
+      error = "Future Schedule " + String(i + 1) + " needs a valid date / date range (End >= Start)";
+      return false;
+    }
+
     String fromTime = getFutureStartTime(entry);
     String toTime = getFutureEndTime(entry);
-    bool legacyOneShot = !fromTime.isEmpty() && toTime.isEmpty() && entry["fromTime"].as<String>().isEmpty();
     int fromMin = parseClockMinutes(fromTime);
+    int toMin = parseClockMinutes(toTime);
+    if (fromMin < 0 || toMin < 0 || toMin <= fromMin) {
+      error = "Future Schedule " + String(i + 1) + " needs a valid Time Range where To is after From";
+      return false;
+    }
+  }
 
-    if (date.length() < 10) {
-      error = "Each enabled future schedule needs a valid date";
-      return false;
-    }
-    if (fromMin < 0) {
-      error = "Each enabled future schedule needs a valid From time";
-      return false;
-    }
-    if (!legacyOneShot) {
-      int toMin = parseClockMinutes(toTime);
-      if (toMin < 0) {
-        error = "Each enabled future schedule needs a valid To time";
-        return false;
-      }
-      if (toMin <= fromMin) {
-        error = "Each enabled future schedule needs a Time Range where To is after From";
+  // Block ANY 2D (Date x Time) overlap (ON or OFF)
+  for (int i = 0; i < (int)arr.size(); i++) {
+    JsonObject entryA = arr[i].as<JsonObject>();
+    if (!entryA["enabled"].as<bool>())
+      continue;
+    long minA, maxA;
+    String modeA;
+    getFutureDateBounds(entryA, minA, maxA, modeA);
+    int startA = parseClockMinutes(getFutureStartTime(entryA));
+    int endA = parseClockMinutes(getFutureEndTime(entryA));
+
+    for (int j = i + 1; j < (int)arr.size(); j++) {
+      JsonObject entryB = arr[j].as<JsonObject>();
+      if (!entryB["enabled"].as<bool>())
+        continue;
+      long minB, maxB;
+      String modeB;
+      getFutureDateBounds(entryB, minB, maxB, modeB);
+      int startB = parseClockMinutes(getFutureStartTime(entryB));
+      int endB = parseClockMinutes(getFutureEndTime(entryB));
+
+      bool datesOverlap = (minA <= maxB && maxA >= minB);
+      if (datesOverlap && rangesOverlapMinutes(startA, endA, startB, endB)) {
+        error = "Conflict: Future Schedule " + String(i + 1) + " overlaps with Future Schedule " + String(j + 1);
         return false;
       }
     }
   }
+  return true;
+}
 
-  for (int i = 0; i < arr.size(); i++) {
-    JsonObject entryA = arr[i].as<JsonObject>();
-    if (!entryA["enabled"].as<bool>())
+// --- TEMPERATURE & HUMIDITY REAL-INTERVAL CONFLICT VALIDATOR ---
+struct RealInterval {
+  float lo;
+  bool loInc;
+  float hi;
+  bool hiInc;
+};
+
+bool getNumericRuleInterval(JsonObject obj, bool isHumidity, RealInterval &out, String &error) {
+  const float NEG_INF = -1e9f;
+  const float POS_INF = 1e9f;
+  float minLimit = isHumidity ? 0.0f : -40.0f;
+  float maxLimit = isHumidity ? 100.0f : 85.0f;
+
+  String cond = obj["condition"].as<String>();
+  if (cond == "below") {
+    float v = obj["value"].as<float>();
+    if (v < minLimit || v > maxLimit) {
+      error = "Threshold out of valid sensor range";
+      return false;
+    }
+    out = {NEG_INF, false, v, false};
+    return true;
+  }
+  if (cond == "above") {
+    float v = obj["value"].as<float>();
+    if (v < minLimit || v > maxLimit) {
+      error = "Threshold out of valid sensor range";
+      return false;
+    }
+    out = {v, false, POS_INF, false};
+    return true;
+  }
+  if (cond == "equal") {
+    float v = obj["value"].as<float>();
+    if (v < minLimit || v > maxLimit) {
+      error = "Threshold out of valid sensor range";
+      return false;
+    }
+    out = {v - 0.5f, false, v + 0.5f, false};
+    return true;
+  }
+  if (cond == "between") {
+    float lo = obj["min"].as<float>();
+    float hi = obj["max"].as<float>();
+    if (lo < minLimit || hi > maxLimit || lo >= hi) {
+      error = "Range requires Min < Max within valid sensor bounds";
+      return false;
+    }
+    out = {lo, true, hi, true};
+    return true;
+  }
+  error = "Invalid condition";
+  return false;
+}
+
+bool realIntervalsOverlap(const RealInterval &a, const RealInterval &b) {
+  const float epsilon = 1e-4f;
+  bool aLeftBeforeBRight = (a.lo < b.hi - epsilon) || (fabsf(a.lo - b.hi) <= epsilon && a.loInc && b.hiInc);
+  bool bLeftBeforeARight = (b.lo < a.hi - epsilon) || (fabsf(b.lo - a.hi) <= epsilon && b.loInc && a.hiInc);
+  return aLeftBeforeBRight && bLeftBeforeARight;
+}
+
+bool validateNumericSensorRulesData(const String &data, bool isHumidity, String &error) {
+  JsonDocument doc;
+  if (!parseSensorRulesArray(data, doc)) {
+    error = "Invalid sensor rules JSON";
+    return false;
+  }
+  JsonArray arr = doc.as<JsonArray>();
+  int n = (int)arr.size();
+
+  for (int i = 0; i < n; i++) {
+    JsonObject a = arr[i].as<JsonObject>();
+    if (!a["enabled"].as<bool>())
       continue;
-    String dateA = entryA["date"].as<String>();
-    int startA = parseClockMinutes(getFutureStartTime(entryA));
-    String endTimeA = getFutureEndTime(entryA);
-    int endA = endTimeA.isEmpty() ? startA + 1 : parseClockMinutes(endTimeA);
-
-    for (int j = i + 1; j < arr.size(); j++) {
-      JsonObject entryB = arr[j].as<JsonObject>();
-      if (!entryB["enabled"].as<bool>())
+    RealInterval intA;
+    if (!getNumericRuleInterval(a, isHumidity, intA, error)) {
+      error = String(isHumidity ? "Humidity" : "Temperature") + " Rule " + String(i + 1) + ": " + error;
+      return false;
+    }
+    for (int j = i + 1; j < n; j++) {
+      JsonObject b = arr[j].as<JsonObject>();
+      if (!b["enabled"].as<bool>())
         continue;
-      if (dateA != entryB["date"].as<String>())
+      RealInterval intB;
+      if (!getNumericRuleInterval(b, isHumidity, intB, error))
         continue;
-      int startB = parseClockMinutes(getFutureStartTime(entryB));
-      String endTimeB = getFutureEndTime(entryB);
-      int endB = endTimeB.isEmpty() ? startB + 1 : parseClockMinutes(endTimeB);
+      if (realIntervalsOverlap(intA, intB)) {
+        error = "Conflict: " + String(isHumidity ? "Humidity" : "Temperature") +
+                " Rule " + String(i + 1) + " overlaps with Rule " + String(j + 1);
+        return false;
+      }
+    }
+  }
+  return true;
+}
 
-      if (getScheduleActionValue(entryA, "on") == getScheduleActionValue(entryB, "on") &&
-          rangesOverlapMinutes(startA, endA, startB, endB)) {
-        error = "Future schedules with the same action cannot overlap on the same date";
+// --- SUNRISE & SUNSET CIRCULAR CLOCK INTERVAL ENGINE ---
+int wrapDayMin(int m) {
+  return ((m % 1440) + 1440) % 1440;
+}
+
+// Returns half-open circular interval [startMin, endMin) on [0, 1440)
+bool getSunRuleInterval(const String &cond, int off, int sr, int ss, int &startOut, int &endOut) {
+  if (off < -180 || off > 180)
+    return false;
+  if (cond == "between_sunset_sunrise") {
+    startOut = wrapDayMin(ss + off);
+    endOut = wrapDayMin(sr + off);
+    return startOut != endOut;
+  }
+  if (cond == "between_sunrise_sunset") {
+    startOut = wrapDayMin(sr + off);
+    endOut = wrapDayMin(ss + off);
+    return startOut != endOut;
+  }
+  if (cond == "after_sunset") {
+    startOut = wrapDayMin(ss + off);
+    endOut = wrapDayMin(sr);
+    return startOut != endOut;
+  }
+  if (cond == "before_sunrise") {
+    startOut = wrapDayMin(ss);
+    endOut = wrapDayMin(sr + off);
+    return startOut != endOut;
+  }
+  if (cond == "after_sunrise") {
+    startOut = wrapDayMin(sr + off);
+    endOut = wrapDayMin(ss);
+    return startOut != endOut;
+  }
+  if (cond == "before_sunset") {
+    startOut = wrapDayMin(sr);
+    endOut = wrapDayMin(ss + off);
+    return startOut != endOut;
+  }
+  return false;
+}
+
+bool isMinuteInSunInterval(int nowMin, int startMin, int endMin) {
+  if (startMin < endMin)
+    return nowMin >= startMin && nowMin < endMin;
+  return nowMin >= startMin || nowMin < endMin; // wraps midnight
+}
+
+bool sunIntervalsOverlap(int sA, int eA, int sB, int eB) {
+  int aStarts[2], aEnds[2], aCount = 0;
+  int bStarts[2], bEnds[2], bCount = 0;
+
+  if (sA < eA) {
+    aStarts[0] = sA;
+    aEnds[0] = eA;
+    aCount = 1;
+  } else {
+    aStarts[0] = sA;
+    aEnds[0] = 1440;
+    aStarts[1] = 0;
+    aEnds[1] = eA;
+    aCount = 2;
+  }
+
+  if (sB < eB) {
+    bStarts[0] = sB;
+    bEnds[0] = eB;
+    bCount = 1;
+  } else {
+    bStarts[0] = sB;
+    bEnds[0] = 1440;
+    bStarts[1] = 0;
+    bEnds[1] = eB;
+    bCount = 2;
+  }
+
+  for (int i = 0; i < aCount; i++) {
+    for (int j = 0; j < bCount; j++) {
+      if (rangesOverlapMinutes(aStarts[i], aEnds[i], bStarts[j], bEnds[j]))
+        return true;
+    }
+  }
+  return false;
+}
+
+bool validateSunRulesData(const String &data, String &error) {
+  JsonDocument doc;
+  if (!parseSensorRulesArray(data, doc)) {
+    error = "Invalid sunrise/sunset rules JSON";
+    return false;
+  }
+  JsonArray arr = doc.as<JsonArray>();
+  int n = (int)arr.size();
+
+  // Check against both live solar times (if ready) and nominal 06:00/18:00
+  int srLive = (lastCalcDay >= 0 && srMin > 0 && ssMin > srMin) ? srMin : 360;
+  int ssLive = (lastCalcDay >= 0 && srMin > 0 && ssMin > srMin) ? ssMin : 1080;
+
+  for (int i = 0; i < n; i++) {
+    JsonObject a = arr[i].as<JsonObject>();
+    if (!a["enabled"].as<bool>())
+      continue;
+    int offA = a["offsetMinutes"].is<int>() ? a["offsetMinutes"].as<int>() : a["offset"].as<int>();
+    int sA1, eA1, sA2, eA2;
+    if (!getSunRuleInterval(a["condition"].as<String>(), offA, srLive, ssLive, sA1, eA1) ||
+        !getSunRuleInterval(a["condition"].as<String>(), offA, 360, 1080, sA2, eA2)) {
+      error = "Sun Rule " + String(i + 1) + " has invalid condition or offset (-180 to +180 min)";
+      return false;
+    }
+
+    for (int j = i + 1; j < n; j++) {
+      JsonObject b = arr[j].as<JsonObject>();
+      if (!b["enabled"].as<bool>())
+        continue;
+      int offB = b["offsetMinutes"].is<int>() ? b["offsetMinutes"].as<int>() : b["offset"].as<int>();
+      int sB1, eB1, sB2, eB2;
+      if (!getSunRuleInterval(b["condition"].as<String>(), offB, srLive, ssLive, sB1, eB1) ||
+          !getSunRuleInterval(b["condition"].as<String>(), offB, 360, 1080, sB2, eB2))
+        continue;
+
+      if (sunIntervalsOverlap(sA1, eA1, sB1, eB1) || sunIntervalsOverlap(sA2, eA2, sB2, eB2)) {
+        error = "Conflict: Sunrise/Sunset Rule " + String(i + 1) + " overlaps with Rule " + String(j + 1);
         return false;
       }
     }
@@ -2789,7 +3099,7 @@ void checkSchedules() {
       }
     }
 
-    // 2. FUTURE SCHEDULES
+    // 2. FUTURE SCHEDULES (Supports: before, after, range & legacy single date)
     localPrefs.begin("fsched", false);
     String fj = localPrefs.getString(("f" + String(sw)).c_str(), "[]");
 
@@ -2803,7 +3113,7 @@ void checkSchedules() {
 
       char ds[11];
       sprintf(ds, "%04d-%02d-%02d", ti.tm_year + 1900, ti.tm_mon + 1, ti.tm_mday);
-      String todayDateStr = String(ds);
+      long todayDay = parseIsoDateToDay(String(ds));
       JsonArray fa = fd.as<JsonArray>();
       bool mod = false;
 
@@ -2813,48 +3123,57 @@ void checkSchedules() {
       bool hasFutureEnd = false;
       bool futureEndTarget = false;
 
-      for (int x = fa.size() - 1; x >= 0; x--) {
+      for (int x = (int)fa.size() - 1; x >= 0; x--) {
         JsonObject fo = fa[x];
         if (!fo["enabled"].as<bool>())
           continue;
 
-        String schedDate = fo["date"].as<String>();
-
-        // If the future schedule date has already passed during a long power cut, revert & remove it
-        if (schedDate < todayDateStr) {
-          String action = getScheduleActionValue(fo, "on");
-          hasFutureEnd = true;
-          futureEndTarget = (action != "on");
-          fa.remove(x);
-          mod = true;
-          continue;
-        }
-
-        if (schedDate != todayDateStr)
+        long minDay, maxDay;
+        String dateMode;
+        if (!getFutureDateBounds(fo, minDay, maxDay, dateMode))
           continue;
 
         String action = getScheduleActionValue(fo, "on");
         bool isOnAction = (action == "on");
         int fromMin = parseClockMinutes(getFutureStartTime(fo));
         int toMin = parseClockMinutes(getFutureEndTime(fo));
-        bool removeEntry = false;
 
+        // Expired completely (past the final valid day) -> clean up
+        if (todayDay > maxDay) {
+          hasFutureEnd = true;
+          futureEndTarget = !isOnAction;
+          fa.remove(x);
+          mod = true;
+          continue;
+        }
+
+        // Not active today (e.g., before startDate or not yet after target date)
+        if (todayDay < minDay)
+          continue;
+
+        bool removeEntry = false;
         if (toMin < 0) {
-          // Legacy one-shot future schedule
+          // Legacy one-shot fallback
           if (fromMin >= 0 && curMin >= fromMin) {
             queueAutomationAction(sw, isOnAction, AUTOMATION_FUTURE_SCHEDULE);
-            removeEntry = true;
+            if (todayDay >= maxDay)
+              removeEntry = true;
           }
         } else {
-          // Active anywhere inside [fromMin, toMin) — works if saved mid-window or after power cut
+          // Active anywhere inside [fromMin, toMin)
           if (fromMin >= 0 && curMin >= fromMin && curMin < toMin) {
-            uint32_t entryKey = ((uint32_t)fromMin << 16) | ((uint32_t)toMin << 1) | (isOnAction ? 1UL : 0UL);
+            uint32_t entryKey = ((uint32_t)(x + 1) << 24) | ((uint32_t)fromMin << 12) | ((uint32_t)toMin << 1) | (isOnAction ? 1UL : 0UL);
             fschedSig = mixAutomationSig(fschedSig, entryKey);
             hasFutureActive = true;
             futureActiveTarget = isOnAction;
           }
-          // End of window (or if power came back right after toMin)
-          if (curMin >= toMin) {
+          // End of daily time window
+          if (curMin == toMin) {
+            hasFutureEnd = true;
+            futureEndTarget = !isOnAction;
+          }
+          // Final day finished -> auto-remove (never removes "after")
+          if (dateMode != "after" && todayDay == maxDay && curMin >= toMin) {
             hasFutureEnd = true;
             futureEndTarget = !isOnAction;
             removeEntry = true;
@@ -2935,6 +3254,10 @@ void checkSensors() {
   float cTemp = currentTemp;
   float cHum = currentHumid;
 
+  struct tm ti;
+  bool hasTime = timeSynced && readCurrentLocalTime(&ti);
+  int nowMin = hasTime ? (ti.tm_hour * 60 + ti.tm_min) : -1;
+
   for (int sw = 0; sw < NUM_SWITCHES; sw++) {
     Preferences localPrefs;
     localPrefs.begin("sensor", true);
@@ -2943,25 +3266,32 @@ void checkSensors() {
     String sj = localPrefs.getString(("x" + String(sw)).c_str(), "");
     localPrefs.end();
 
-    // Temperature
+    // 1. Temperature Rules Array
     uint32_t tempSig = 0;
     bool tempTarget = false;
     if (ahtOk && !tj.isEmpty()) {
       JsonDocument d;
-      if (!deserializeJson(d, tj) && d["enabled"].as<bool>()) {
-        String c = d["condition"].as<String>();
-        bool act = false;
-        if (c == "below")
-          act = cTemp < d["value"].as<float>();
-        else if (c == "above")
-          act = cTemp > d["value"].as<float>();
-        else if (c == "equal")
-          act = abs(cTemp - d["value"].as<float>()) < 0.5f;
-        else if (c == "between")
-          act = cTemp >= d["min"].as<float>() && cTemp <= d["max"].as<float>();
-        if (act) {
-          tempTarget = (d["action"].as<String>() == "on");
-          tempSig = tempTarget ? 1UL : 2UL;
+      if (parseSensorRulesArray(tj, d)) {
+        int idx = 0;
+        for (JsonObject rule : d.as<JsonArray>()) {
+          idx++;
+          if (!rule["enabled"].as<bool>())
+            continue;
+          String c = rule["condition"].as<String>();
+          bool act = false;
+          if (c == "below")
+            act = cTemp < rule["value"].as<float>();
+          else if (c == "above")
+            act = cTemp > rule["value"].as<float>();
+          else if (c == "equal")
+            act = fabs(cTemp - rule["value"].as<float>()) < 0.5f;
+          else if (c == "between")
+            act = cTemp >= rule["min"].as<float>() && cTemp <= rule["max"].as<float>();
+          if (act) {
+            tempTarget = (rule["action"].as<String>() == "on");
+            tempSig = mixAutomationSig(tempSig, ((uint32_t)idx << 8) | (tempTarget ? 1UL : 2UL));
+            break; // Non-overlapping rules -> at most 1 matches
+          }
         }
       }
     }
@@ -2970,25 +3300,32 @@ void checkSensors() {
       queueAutomationAction(sw, tempTarget, AUTOMATION_TEMPERATURE);
     }
 
-    // Humidity
+    // 2. Humidity Rules Array
     uint32_t humidSig = 0;
     bool humidTarget = false;
     if (ahtOk && !hj.isEmpty()) {
       JsonDocument d;
-      if (!deserializeJson(d, hj) && d["enabled"].as<bool>()) {
-        String c = d["condition"].as<String>();
-        bool act = false;
-        if (c == "below")
-          act = cHum < d["value"].as<float>();
-        else if (c == "above")
-          act = cHum > d["value"].as<float>();
-        else if (c == "equal")
-          act = abs(cHum - d["value"].as<float>()) < 0.5f;
-        else if (c == "between")
-          act = cHum >= d["min"].as<float>() && cHum <= d["max"].as<float>();
-        if (act) {
-          humidTarget = (d["action"].as<String>() == "on");
-          humidSig = humidTarget ? 1UL : 2UL;
+      if (parseSensorRulesArray(hj, d)) {
+        int idx = 0;
+        for (JsonObject rule : d.as<JsonArray>()) {
+          idx++;
+          if (!rule["enabled"].as<bool>())
+            continue;
+          String c = rule["condition"].as<String>();
+          bool act = false;
+          if (c == "below")
+            act = cHum < rule["value"].as<float>();
+          else if (c == "above")
+            act = cHum > rule["value"].as<float>();
+          else if (c == "equal")
+            act = fabs(cHum - rule["value"].as<float>()) < 0.5f;
+          else if (c == "between")
+            act = cHum >= rule["min"].as<float>() && cHum <= rule["max"].as<float>();
+          if (act) {
+            humidTarget = (rule["action"].as<String>() == "on");
+            humidSig = mixAutomationSig(humidSig, ((uint32_t)idx << 8) | (humidTarget ? 1UL : 2UL));
+            break;
+          }
         }
       }
     }
@@ -2997,35 +3334,24 @@ void checkSensors() {
       queueAutomationAction(sw, humidTarget, AUTOMATION_HUMIDITY);
     }
 
-    // Sunrise & Sunset
+    // 3. Sunrise & Sunset Rules Array (Exact half-open Day/Night intervals)
     uint32_t sunSig = 0;
     bool sunTarget = false;
-    if (!sj.isEmpty() && locOk && timeSynced) {
+    if (!sj.isEmpty() && locOk && hasTime && lastCalcDay >= 0) {
       JsonDocument d;
-      if (!deserializeJson(d, sj) && d["enabled"].as<bool>()) {
-        struct tm ti;
-        if (readCurrentLocalTime(&ti)) {
-          int now = ti.tm_hour * 60 + ti.tm_min;
-          int off = d["offsetMinutes"].is<int>() ? d["offsetMinutes"].as<int>() : d["offset"].as<int>();
-          int ssTarget = ((ssMin + off) % 1440 + 1440) % 1440;
-          int srTarget = ((srMin + off) % 1440 + 1440) % 1440;
-          String c = d["condition"].as<String>();
-          bool act = false;
-          if (c == "after_sunset")
-            act = now >= ssTarget;
-          else if (c == "before_sunset")
-            act = now <= ssTarget;
-          else if (c == "after_sunrise")
-            act = now >= srTarget;
-          else if (c == "before_sunrise")
-            act = now <= srTarget;
-          else if (c == "between_sunset_sunrise")
-            act = now >= ssTarget || now <= srTarget;
-          else if (c == "between_sunrise_sunset")
-            act = now >= srTarget && now <= ssTarget;
-          if (act) {
-            sunTarget = (d["action"].as<String>() == "on");
-            sunSig = sunTarget ? 1UL : 2UL;
+      if (parseSensorRulesArray(sj, d)) {
+        int idx = 0;
+        for (JsonObject rule : d.as<JsonArray>()) {
+          idx++;
+          if (!rule["enabled"].as<bool>())
+            continue;
+          int off = rule["offsetMinutes"].is<int>() ? rule["offsetMinutes"].as<int>() : rule["offset"].as<int>();
+          int startM, endM;
+          if (getSunRuleInterval(rule["condition"].as<String>(), off, srMin, ssMin, startM, endM) &&
+              isMinuteInSunInterval(nowMin, startM, endM)) {
+            sunTarget = (rule["action"].as<String>() == "on");
+            sunSig = mixAutomationSig(sunSig, ((uint32_t)idx << 8) | (sunTarget ? 1UL : 2UL));
+            break;
           }
         }
       }
@@ -3947,7 +4273,13 @@ void setupWebServer() {
       if (raw.isEmpty())
         return false;
       JsonDocument doc;
-      return !deserializeJson(doc, raw) && doc["enabled"].as<bool>();
+      if (!parseSensorRulesArray(raw, doc))
+        return false;
+      for (JsonObject o : doc.as<JsonArray>()) {
+        if (o["enabled"].as<bool>())
+          return true;
+      }
+      return false;
     };
 
     for (int i = 0; i < NUM_SWITCHES; i++) {
@@ -4396,36 +4728,44 @@ void setupWebServer() {
     server.on("/api/sensor/temp", HTTP_GET, [](AsyncWebServerRequest *req) {
       int sw = req->hasParam("sw") ? req->getParam("sw")->value().toInt() : 0;
       prefs.begin("sensor", true);
-      String j = prefs.getString(("t" + String(sw)).c_str(), "{}");
+      String raw = prefs.getString(("t" + String(sw)).c_str(), "[]");
       prefs.end();
-      req->send(200, "application/json", j);
+      JsonDocument doc;
+      parseSensorRulesArray(raw, doc);
+      AsyncResponseStream *res = req->beginResponseStream("application/json");
+      serializeJson(doc, *res);
+      req->send(res);
     });
 
     server.on("/api/sensor/temp", HTTP_POST, [](AsyncWebServerRequest *req) {
       if (!requireUserVerification(req))
         return;
-      if (!req->hasParam("data", true)) {
-        req->send(400, "application/json", "{\"error\":\"Missing data\"}");
+      if (!req->hasParam("sw", true) || !req->hasParam("data", true)) {
+        req->send(400, "application/json", "{\"error\":\"Missing sw or data\"}");
         return;
       }
       if (!ahtOk) {
         req->send(400, "application/json", "{\"error\":\"AHT10 sensor not initialized\"}");
         return;
       }
-      String data = req->getParam("data", true)->value();
-      JsonDocument d;
-      if (deserializeJson(d, data)) {
-        req->send(400, "application/json", "{\"error\":\"Invalid JSON\"}");
-        return;
-      }
-      int sw = d["switchId"].as<int>();
+      int sw = req->getParam("sw", true)->value().toInt();
       if (sw < 0 || sw >= NUM_SWITCHES) {
         req->send(400, "application/json", "{\"error\":\"Invalid switch\"}");
         return;
       }
+      String data = req->getParam("data", true)->value();
+      String err;
+      if (!validateNumericSensorRulesData(data, false, err)) {
+        req->send(400, "application/json", "{\"error\":\"" + err + "\"}");
+        return;
+      }
       prefs.begin("sensor", false);
-      prefs.putString(("t" + String(sw)).c_str(), data);
+      size_t written = prefs.putString(("t" + String(sw)).c_str(), data);
       prefs.end();
+      if (written == 0 && data.length() > 0) {
+        req->send(507, "application/json", "{\"error\":\"NVS storage limit reached for this switch\"}");
+        return;
+      }
       notifyStorage();
       clearAutomationOverride(sw, AUTOMATION_TEMPERATURE);
       lastSensorCheck = 0;
@@ -4435,36 +4775,44 @@ void setupWebServer() {
     server.on("/api/sensor/humid", HTTP_GET, [](AsyncWebServerRequest *req) {
       int sw = req->hasParam("sw") ? req->getParam("sw")->value().toInt() : 0;
       prefs.begin("sensor", true);
-      String j = prefs.getString(("h" + String(sw)).c_str(), "{}");
+      String raw = prefs.getString(("h" + String(sw)).c_str(), "[]");
       prefs.end();
-      req->send(200, "application/json", j);
+      JsonDocument doc;
+      parseSensorRulesArray(raw, doc);
+      AsyncResponseStream *res = req->beginResponseStream("application/json");
+      serializeJson(doc, *res);
+      req->send(res);
     });
 
     server.on("/api/sensor/humid", HTTP_POST, [](AsyncWebServerRequest *req) {
       if (!requireUserVerification(req))
         return;
-      if (!req->hasParam("data", true)) {
-        req->send(400, "application/json", "{\"error\":\"Missing data\"}");
+      if (!req->hasParam("sw", true) || !req->hasParam("data", true)) {
+        req->send(400, "application/json", "{\"error\":\"Missing sw or data\"}");
         return;
       }
       if (!ahtOk) {
         req->send(400, "application/json", "{\"error\":\"AHT10 sensor not initialized\"}");
         return;
       }
-      String data = req->getParam("data", true)->value();
-      JsonDocument d;
-      if (deserializeJson(d, data)) {
-        req->send(400, "application/json", "{\"error\":\"Invalid JSON\"}");
-        return;
-      }
-      int sw = d["switchId"].as<int>();
+      int sw = req->getParam("sw", true)->value().toInt();
       if (sw < 0 || sw >= NUM_SWITCHES) {
         req->send(400, "application/json", "{\"error\":\"Invalid switch\"}");
         return;
       }
+      String data = req->getParam("data", true)->value();
+      String err;
+      if (!validateNumericSensorRulesData(data, true, err)) {
+        req->send(400, "application/json", "{\"error\":\"" + err + "\"}");
+        return;
+      }
       prefs.begin("sensor", false);
-      prefs.putString(("h" + String(sw)).c_str(), data);
+      size_t written = prefs.putString(("h" + String(sw)).c_str(), data);
       prefs.end();
+      if (written == 0 && data.length() > 0) {
+        req->send(507, "application/json", "{\"error\":\"NVS storage limit reached for this switch\"}");
+        return;
+      }
       notifyStorage();
       clearAutomationOverride(sw, AUTOMATION_HUMIDITY);
       lastSensorCheck = 0;
@@ -4474,16 +4822,20 @@ void setupWebServer() {
     server.on("/api/sensor/sun", HTTP_GET, [](AsyncWebServerRequest *req) {
       int sw = req->hasParam("sw") ? req->getParam("sw")->value().toInt() : 0;
       prefs.begin("sensor", true);
-      String j = prefs.getString(("x" + String(sw)).c_str(), "{}");
+      String raw = prefs.getString(("x" + String(sw)).c_str(), "[]");
       prefs.end();
-      req->send(200, "application/json", j);
+      JsonDocument doc;
+      parseSensorRulesArray(raw, doc);
+      AsyncResponseStream *res = req->beginResponseStream("application/json");
+      serializeJson(doc, *res);
+      req->send(res);
     });
 
     server.on("/api/sensor/sun", HTTP_POST, [](AsyncWebServerRequest *req) {
       if (!requireUserVerification(req))
         return;
-      if (!req->hasParam("data", true)) {
-        req->send(400, "application/json", "{\"error\":\"Missing data\"}");
+      if (!req->hasParam("sw", true) || !req->hasParam("data", true)) {
+        req->send(400, "application/json", "{\"error\":\"Missing sw or data\"}");
         return;
       }
       if (!locOk) {
@@ -4494,20 +4846,24 @@ void setupWebServer() {
         req->send(400, "application/json", "{\"error\":\"Update time first\"}");
         return;
       }
-      String data = req->getParam("data", true)->value();
-      JsonDocument d;
-      if (deserializeJson(d, data)) {
-        req->send(400, "application/json", "{\"error\":\"Invalid JSON\"}");
-        return;
-      }
-      int sw = d["switchId"].as<int>();
+      int sw = req->getParam("sw", true)->value().toInt();
       if (sw < 0 || sw >= NUM_SWITCHES) {
         req->send(400, "application/json", "{\"error\":\"Invalid switch\"}");
         return;
       }
+      String data = req->getParam("data", true)->value();
+      String err;
+      if (!validateSunRulesData(data, err)) {
+        req->send(400, "application/json", "{\"error\":\"" + err + "\"}");
+        return;
+      }
       prefs.begin("sensor", false);
-      prefs.putString(("x" + String(sw)).c_str(), data);
+      size_t written = prefs.putString(("x" + String(sw)).c_str(), data);
       prefs.end();
+      if (written == 0 && data.length() > 0) {
+        req->send(507, "application/json", "{\"error\":\"NVS storage limit reached for this switch\"}");
+        return;
+      }
       notifyStorage();
       clearAutomationOverride(sw, AUTOMATION_SUN);
       lastSensorCheck = 0;
@@ -4651,8 +5007,10 @@ void setupWebServer() {
         for (int k = 0; k < 3; k++) {
           String raw = pSensor.getString((String(sPrefixes[k]) + String(i)).c_str(), "");
           tmp.clear();
-          if (!raw.isEmpty() && !deserializeJson(tmp, raw) && tmp.is<JsonObject>()) {
-            sObj[sKeys[k]] = tmp.as<JsonObject>();
+          if (!raw.isEmpty() && parseSensorRulesArray(raw, tmp) && tmp.as<JsonArray>().size() > 0) {
+            sObj[sKeys[k]] = tmp.as<JsonArray>();
+          } else {
+            sObj[sKeys[k]].to<JsonArray>();
           }
         }
       }
@@ -5729,13 +6087,15 @@ void setupWebServer() {
         }
 
         JsonObject sObj = sensArr.add<JsonObject>();
-        const char *keys[3] = {"temp", "humid", "sun"};
-        const char prefixes[3] = {'t', 'h', 'x'};
+        const char *sKeys[3] = {"temp", "humid", "sun"};
+        const char sPrefixes[3] = {'t', 'h', 'x'};
         for (int k = 0; k < 3; k++) {
-          String raw = pSensor.getString((String(prefixes[k]) + String(i)).c_str(), "");
+          String raw = pSensor.getString((String(sPrefixes[k]) + String(i)).c_str(), "");
           tmp.clear();
-          if (!raw.isEmpty() && !deserializeJson(tmp, raw) && tmp.is<JsonObject>()) {
-            sObj[keys[k]] = tmp.as<JsonObject>();
+          if (!raw.isEmpty() && parseSensorRulesArray(raw, tmp) && tmp.as<JsonArray>().size() > 0) {
+            sObj[sKeys[k]] = tmp.as<JsonArray>();
+          } else {
+            sObj[sKeys[k]].to<JsonArray>();
           }
         }
       }
@@ -6021,7 +6381,7 @@ void setupWebServer() {
               JsonObject sObj = arr[i].as<JsonObject>();
               for (int k = 0; k < 3; k++) {
                 String nvsKey = String(prefixes[k]) + String(i);
-                if (sObj[keys[k]].is<JsonObject>()) {
+                if (sObj[keys[k]].is<JsonArray>() || sObj[keys[k]].is<JsonObject>()) {
                   String out;
                   serializeJson(sObj[keys[k]], out);
                   localPrefs.putString(nvsKey.c_str(), out);
