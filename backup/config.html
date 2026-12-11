@@ -1665,6 +1665,81 @@
         margin-top: 2px;
       }
 
+      /* ── Collapsible Relay State Cards ── */
+      .setting-row.relay-card {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        padding: 0;
+        overflow: hidden;
+        margin-bottom: 12px;
+      }
+
+      .relay-card-header {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 18px;
+        background: rgba(255, 255, 255, 0.025);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        cursor: pointer;
+        user-select: none;
+        transition: background 0.15s ease;
+      }
+
+      .relay-card-header:hover {
+        background: rgba(255, 255, 255, 0.055);
+      }
+
+      .relay-card.collapsed .relay-card-header {
+        border-bottom: none;
+      }
+
+      .relay-card-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
+      .relay-card-summary {
+        font-size: 0.72rem;
+        color: #64748b;
+        font-weight: 600;
+      }
+
+      .relay-chevron {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: #94a3b8;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        transition:
+          transform 0.2s ease,
+          stroke 0.2s ease;
+        flex-shrink: 0;
+      }
+
+      .relay-card:not(.collapsed) .relay-chevron {
+        transform: rotate(180deg);
+        stroke: #60a5fa;
+      }
+
+      .relay-card-body {
+        padding: 16px 18px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .relay-card.collapsed .relay-card-body {
+        display: none;
+      }
+
       /* ── Static IP Section ── */
       .static-ip-section {
         margin-top: 16px;
@@ -1991,345 +2066,382 @@
           </div>
 
           <!-- Switch 1 -->
-          <div
-            class="setting-row"
-            data-switch-index="0"
-            style="flex-direction: column; align-items: flex-start; gap: 12px"
-          >
-            <div class="setting-label relay-switch-label">
-              Switch 1 — Living Room
+          <div class="setting-row relay-card collapsed" data-switch-index="0">
+            <div class="relay-card-header" onclick="toggleRelayCard(this)">
+              <div class="setting-label relay-switch-label">
+                Switch 1 — Living Room
+              </div>
+              <div class="relay-card-right">
+                <span class="relay-card-summary" id="relay-summary-0"
+                  >OFF • Toggle</span
+                >
+                <svg class="relay-chevron" viewBox="0 0 24 24">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </div>
             </div>
-            <div
-              class="setting-sub"
-              style="margin-top: -6px; color: #60a5fa; font-weight: 600"
-            >
-              Startup Relay Holding State
-            </div>
-            <div class="radio-group" data-switch="0" style="width: 100%">
-              <label class="radio-option selected">
-                <input type="radio" name="relay-state-0" value="off" checked />
-                <div>
-                  <div class="radio-option-label">Output OFF at startup</div>
-                  <div class="radio-option-desc">
-                    Relay will be OFF when device powers on
+            <div class="relay-card-body">
+              <div
+                class="setting-sub"
+                style="margin-top: 0; color: #60a5fa; font-weight: 600"
+              >
+                Startup Relay Holding State
+              </div>
+              <div class="radio-group" data-switch="0" style="width: 100%">
+                <label class="radio-option selected">
+                  <input
+                    type="radio"
+                    name="relay-state-0"
+                    value="off"
+                    checked
+                  />
+                  <div>
+                    <div class="radio-option-label">Output OFF at startup</div>
+                    <div class="radio-option-desc">
+                      Relay will be OFF when device powers on
+                    </div>
                   </div>
-                </div>
-              </label>
-              <label class="radio-option">
-                <input type="radio" name="relay-state-0" value="on" />
-                <div>
-                  <div class="radio-option-label">Output ON at startup</div>
-                  <div class="radio-option-desc">
-                    Relay will be ON when device powers on
+                </label>
+                <label class="radio-option">
+                  <input type="radio" name="relay-state-0" value="on" />
+                  <div>
+                    <div class="radio-option-label">Output ON at startup</div>
+                    <div class="radio-option-desc">
+                      Relay will be ON when device powers on
+                    </div>
                   </div>
-                </div>
-              </label>
-              <label class="radio-option">
-                <input type="radio" name="relay-state-0" value="remember" />
-                <div>
-                  <div class="radio-option-label">
-                    Remember last state of output
+                </label>
+                <label class="radio-option">
+                  <input type="radio" name="relay-state-0" value="remember" />
+                  <div>
+                    <div class="radio-option-label">
+                      Remember last state of output
+                    </div>
+                    <div class="radio-option-desc">
+                      Relay will restore its last known state
+                    </div>
                   </div>
-                  <div class="radio-option-desc">
-                    Relay will restore its last known state
-                  </div>
-                </div>
-              </label>
-            </div>
+                </label>
+              </div>
 
-            <div
-              class="setting-sub"
-              style="margin-top: 6px; color: #60a5fa; font-weight: 600"
-            >
-              Physical Switch Action Mode
-            </div>
-            <div class="radio-group" data-switch-mode="0" style="width: 100%">
-              <label class="radio-option selected">
-                <input
-                  type="radio"
-                  name="switch-mode-0"
-                  value="toggle"
-                  checked
-                />
-                <div>
-                  <div class="radio-option-label">
-                    Toggle on Every Flip (Default)
+              <div
+                class="setting-sub"
+                style="margin-top: 6px; color: #60a5fa; font-weight: 600"
+              >
+                Physical Switch Action Mode
+              </div>
+              <div class="radio-group" data-switch-mode="0" style="width: 100%">
+                <label class="radio-option selected">
+                  <input
+                    type="radio"
+                    name="switch-mode-0"
+                    value="toggle"
+                    checked
+                  />
+                  <div>
+                    <div class="radio-option-label">
+                      Toggle on Every Flip (Default)
+                    </div>
+                    <div class="radio-option-desc">
+                      Toggle the relay when HIGH to LOW or LOW to HIGH
+                    </div>
                   </div>
-                  <div class="radio-option-desc">
-                    Toggle the relay when HIGH to LOW or LOW to HIGH
+                </label>
+                <label class="radio-option">
+                  <input type="radio" name="switch-mode-0" value="sync" />
+                  <div>
+                    <div class="radio-option-label">Fixed Position Sync</div>
+                    <div class="radio-option-desc">
+                      HIGH = Wall Switch ON and LOW = Wall Switch OFF
+                    </div>
                   </div>
-                </div>
-              </label>
-              <label class="radio-option">
-                <input type="radio" name="switch-mode-0" value="sync" />
-                <div>
-                  <div class="radio-option-label">Fixed Position Sync</div>
-                  <div class="radio-option-desc">
-                    HIGH = Wall Switch ON and LOW = Wall Switch OFF
-                  </div>
-                </div>
-              </label>
+                </label>
+              </div>
             </div>
           </div>
 
           <!-- Switch 2 -->
-          <div
-            class="setting-row"
-            data-switch-index="1"
-            style="
-              flex-direction: column;
-              align-items: flex-start;
-              gap: 12px;
-              margin-top: 20px;
-            "
-          >
-            <div class="setting-label relay-switch-label">
-              Switch 2 — Bedroom
+          <div class="setting-row relay-card collapsed" data-switch-index="1">
+            <div class="relay-card-header" onclick="toggleRelayCard(this)">
+              <div class="setting-label relay-switch-label">
+                Switch 2 — Bedroom
+              </div>
+              <div class="relay-card-right">
+                <span class="relay-card-summary" id="relay-summary-1"
+                  >OFF • Toggle</span
+                >
+                <svg class="relay-chevron" viewBox="0 0 24 24">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </div>
             </div>
-            <div
-              class="setting-sub"
-              style="margin-top: -6px; color: #60a5fa; font-weight: 600"
-            >
-              Startup Relay Holding State
-            </div>
-            <div class="radio-group" data-switch="1" style="width: 100%">
-              <label class="radio-option selected">
-                <input type="radio" name="relay-state-1" value="off" checked />
-                <div>
-                  <div class="radio-option-label">Output OFF at startup</div>
-                  <div class="radio-option-desc">
-                    Relay will be OFF when device powers on
+            <div class="relay-card-body">
+              <div
+                class="setting-sub"
+                style="margin-top: 0; color: #60a5fa; font-weight: 600"
+              >
+                Startup Relay Holding State
+              </div>
+              <div class="radio-group" data-switch="1" style="width: 100%">
+                <label class="radio-option selected">
+                  <input
+                    type="radio"
+                    name="relay-state-1"
+                    value="off"
+                    checked
+                  />
+                  <div>
+                    <div class="radio-option-label">Output OFF at startup</div>
+                    <div class="radio-option-desc">
+                      Relay will be OFF when device powers on
+                    </div>
                   </div>
-                </div>
-              </label>
-              <label class="radio-option">
-                <input type="radio" name="relay-state-1" value="on" />
-                <div>
-                  <div class="radio-option-label">Output ON at startup</div>
-                  <div class="radio-option-desc">
-                    Relay will be ON when device powers on
+                </label>
+                <label class="radio-option">
+                  <input type="radio" name="relay-state-1" value="on" />
+                  <div>
+                    <div class="radio-option-label">Output ON at startup</div>
+                    <div class="radio-option-desc">
+                      Relay will be ON when device powers on
+                    </div>
                   </div>
-                </div>
-              </label>
-              <label class="radio-option">
-                <input type="radio" name="relay-state-1" value="remember" />
-                <div>
-                  <div class="radio-option-label">
-                    Remember last state of output
+                </label>
+                <label class="radio-option">
+                  <input type="radio" name="relay-state-1" value="remember" />
+                  <div>
+                    <div class="radio-option-label">
+                      Remember last state of output
+                    </div>
+                    <div class="radio-option-desc">
+                      Relay will restore its last known state
+                    </div>
                   </div>
-                  <div class="radio-option-desc">
-                    Relay will restore its last known state
-                  </div>
-                </div>
-              </label>
-            </div>
+                </label>
+              </div>
 
-            <div
-              class="setting-sub"
-              style="margin-top: 6px; color: #60a5fa; font-weight: 600"
-            >
-              Physical Switch Action Mode
-            </div>
-            <div class="radio-group" data-switch-mode="1" style="width: 100%">
-              <label class="radio-option selected">
-                <input
-                  type="radio"
-                  name="switch-mode-1"
-                  value="toggle"
-                  checked
-                />
-                <div>
-                  <div class="radio-option-label">
-                    Toggle on Every Flip (Default)
+              <div
+                class="setting-sub"
+                style="margin-top: 6px; color: #60a5fa; font-weight: 600"
+              >
+                Physical Switch Action Mode
+              </div>
+              <div class="radio-group" data-switch-mode="1" style="width: 100%">
+                <label class="radio-option selected">
+                  <input
+                    type="radio"
+                    name="switch-mode-1"
+                    value="toggle"
+                    checked
+                  />
+                  <div>
+                    <div class="radio-option-label">
+                      Toggle on Every Flip (Default)
+                    </div>
+                    <div class="radio-option-desc">
+                      Toggle the relay when HIGH to LOW or LOW to HIGH
+                    </div>
                   </div>
-                  <div class="radio-option-desc">
-                    Toggle the relay when HIGH to LOW or LOW to HIGH
+                </label>
+                <label class="radio-option">
+                  <input type="radio" name="switch-mode-1" value="sync" />
+                  <div>
+                    <div class="radio-option-label">Fixed Position Sync</div>
+                    <div class="radio-option-desc">
+                      HIGH = Wall Switch ON and LOW = Wall Switch OFF
+                    </div>
                   </div>
-                </div>
-              </label>
-              <label class="radio-option">
-                <input type="radio" name="switch-mode-1" value="sync" />
-                <div>
-                  <div class="radio-option-label">Fixed Position Sync</div>
-                  <div class="radio-option-desc">
-                    HIGH = Wall Switch ON and LOW = Wall Switch OFF
-                  </div>
-                </div>
-              </label>
+                </label>
+              </div>
             </div>
           </div>
 
           <!-- Switch 3 -->
-          <div
-            class="setting-row"
-            data-switch-index="2"
-            style="
-              flex-direction: column;
-              align-items: flex-start;
-              gap: 12px;
-              margin-top: 20px;
-            "
-          >
-            <div class="setting-label relay-switch-label">
-              Switch 3 — Kitchen
+          <div class="setting-row relay-card collapsed" data-switch-index="2">
+            <div class="relay-card-header" onclick="toggleRelayCard(this)">
+              <div class="setting-label relay-switch-label">
+                Switch 3 — Kitchen
+              </div>
+              <div class="relay-card-right">
+                <span class="relay-card-summary" id="relay-summary-2"
+                  >OFF • Toggle</span
+                >
+                <svg class="relay-chevron" viewBox="0 0 24 24">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </div>
             </div>
-            <div
-              class="setting-sub"
-              style="margin-top: -6px; color: #60a5fa; font-weight: 600"
-            >
-              Startup Relay Holding State
-            </div>
-            <div class="radio-group" data-switch="2" style="width: 100%">
-              <label class="radio-option selected">
-                <input type="radio" name="relay-state-2" value="off" checked />
-                <div>
-                  <div class="radio-option-label">Output OFF at startup</div>
-                  <div class="radio-option-desc">
-                    Relay will be OFF when device powers on
+            <div class="relay-card-body">
+              <div
+                class="setting-sub"
+                style="margin-top: 0; color: #60a5fa; font-weight: 600"
+              >
+                Startup Relay Holding State
+              </div>
+              <div class="radio-group" data-switch="2" style="width: 100%">
+                <label class="radio-option selected">
+                  <input
+                    type="radio"
+                    name="relay-state-2"
+                    value="off"
+                    checked
+                  />
+                  <div>
+                    <div class="radio-option-label">Output OFF at startup</div>
+                    <div class="radio-option-desc">
+                      Relay will be OFF when device powers on
+                    </div>
                   </div>
-                </div>
-              </label>
-              <label class="radio-option">
-                <input type="radio" name="relay-state-2" value="on" />
-                <div>
-                  <div class="radio-option-label">Output ON at startup</div>
-                  <div class="radio-option-desc">
-                    Relay will be ON when device powers on
+                </label>
+                <label class="radio-option">
+                  <input type="radio" name="relay-state-2" value="on" />
+                  <div>
+                    <div class="radio-option-label">Output ON at startup</div>
+                    <div class="radio-option-desc">
+                      Relay will be ON when device powers on
+                    </div>
                   </div>
-                </div>
-              </label>
-              <label class="radio-option">
-                <input type="radio" name="relay-state-2" value="remember" />
-                <div>
-                  <div class="radio-option-label">
-                    Remember last state of output
+                </label>
+                <label class="radio-option">
+                  <input type="radio" name="relay-state-2" value="remember" />
+                  <div>
+                    <div class="radio-option-label">
+                      Remember last state of output
+                    </div>
+                    <div class="radio-option-desc">
+                      Relay will restore its last known state
+                    </div>
                   </div>
-                  <div class="radio-option-desc">
-                    Relay will restore its last known state
-                  </div>
-                </div>
-              </label>
-            </div>
+                </label>
+              </div>
 
-            <div
-              class="setting-sub"
-              style="margin-top: 6px; color: #60a5fa; font-weight: 600"
-            >
-              Physical Switch Action Mode
-            </div>
-            <div class="radio-group" data-switch-mode="2" style="width: 100%">
-              <label class="radio-option selected">
-                <input
-                  type="radio"
-                  name="switch-mode-2"
-                  value="toggle"
-                  checked
-                />
-                <div>
-                  <div class="radio-option-label">
-                    Toggle on Every Flip (Default)
+              <div
+                class="setting-sub"
+                style="margin-top: 6px; color: #60a5fa; font-weight: 600"
+              >
+                Physical Switch Action Mode
+              </div>
+              <div class="radio-group" data-switch-mode="2" style="width: 100%">
+                <label class="radio-option selected">
+                  <input
+                    type="radio"
+                    name="switch-mode-2"
+                    value="toggle"
+                    checked
+                  />
+                  <div>
+                    <div class="radio-option-label">
+                      Toggle on Every Flip (Default)
+                    </div>
+                    <div class="radio-option-desc">
+                      Toggle the relay when HIGH to LOW or LOW to HIGH
+                    </div>
                   </div>
-                  <div class="radio-option-desc">
-                    Toggle the relay when HIGH to LOW or LOW to HIGH
+                </label>
+                <label class="radio-option">
+                  <input type="radio" name="switch-mode-2" value="sync" />
+                  <div>
+                    <div class="radio-option-label">Fixed Position Sync</div>
+                    <div class="radio-option-desc">
+                      HIGH = Wall Switch ON and LOW = Wall Switch OFF
+                    </div>
                   </div>
-                </div>
-              </label>
-              <label class="radio-option">
-                <input type="radio" name="switch-mode-2" value="sync" />
-                <div>
-                  <div class="radio-option-label">Fixed Position Sync</div>
-                  <div class="radio-option-desc">
-                    HIGH = Wall Switch ON and LOW = Wall Switch OFF
-                  </div>
-                </div>
-              </label>
+                </label>
+              </div>
             </div>
           </div>
 
           <!-- Switch 4 -->
-          <div
-            class="setting-row"
-            data-switch-index="3"
-            style="
-              flex-direction: column;
-              align-items: flex-start;
-              gap: 12px;
-              margin-top: 20px;
-            "
-          >
-            <div class="setting-label relay-switch-label">
-              Switch 4 — Bathroom
+          <div class="setting-row relay-card collapsed" data-switch-index="3">
+            <div class="relay-card-header" onclick="toggleRelayCard(this)">
+              <div class="setting-label relay-switch-label">
+                Switch 4 — Bathroom
+              </div>
+              <div class="relay-card-right">
+                <span class="relay-card-summary" id="relay-summary-3"
+                  >OFF • Toggle</span
+                >
+                <svg class="relay-chevron" viewBox="0 0 24 24">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </div>
             </div>
-            <div
-              class="setting-sub"
-              style="margin-top: -6px; color: #60a5fa; font-weight: 600"
-            >
-              Startup Relay Holding State
-            </div>
-            <div class="radio-group" data-switch="3" style="width: 100%">
-              <label class="radio-option selected">
-                <input type="radio" name="relay-state-3" value="off" checked />
-                <div>
-                  <div class="radio-option-label">Output OFF at startup</div>
-                  <div class="radio-option-desc">
-                    Relay will be OFF when device powers on
+            <div class="relay-card-body">
+              <div
+                class="setting-sub"
+                style="margin-top: 0; color: #60a5fa; font-weight: 600"
+              >
+                Startup Relay Holding State
+              </div>
+              <div class="radio-group" data-switch="3" style="width: 100%">
+                <label class="radio-option selected">
+                  <input
+                    type="radio"
+                    name="relay-state-3"
+                    value="off"
+                    checked
+                  />
+                  <div>
+                    <div class="radio-option-label">Output OFF at startup</div>
+                    <div class="radio-option-desc">
+                      Relay will be OFF when device powers on
+                    </div>
                   </div>
-                </div>
-              </label>
-              <label class="radio-option">
-                <input type="radio" name="relay-state-3" value="on" />
-                <div>
-                  <div class="radio-option-label">Output ON at startup</div>
-                  <div class="radio-option-desc">
-                    Relay will be ON when device powers on
+                </label>
+                <label class="radio-option">
+                  <input type="radio" name="relay-state-3" value="on" />
+                  <div>
+                    <div class="radio-option-label">Output ON at startup</div>
+                    <div class="radio-option-desc">
+                      Relay will be ON when device powers on
+                    </div>
                   </div>
-                </div>
-              </label>
-              <label class="radio-option">
-                <input type="radio" name="relay-state-3" value="remember" />
-                <div>
-                  <div class="radio-option-label">
-                    Remember last state of output
+                </label>
+                <label class="radio-option">
+                  <input type="radio" name="relay-state-3" value="remember" />
+                  <div>
+                    <div class="radio-option-label">
+                      Remember last state of output
+                    </div>
+                    <div class="radio-option-desc">
+                      Relay will restore its last known state
+                    </div>
                   </div>
-                  <div class="radio-option-desc">
-                    Relay will restore its last known state
-                  </div>
-                </div>
-              </label>
-            </div>
+                </label>
+              </div>
 
-            <div
-              class="setting-sub"
-              style="margin-top: 6px; color: #60a5fa; font-weight: 600"
-            >
-              Physical Switch Action Mode
-            </div>
-            <div class="radio-group" data-switch-mode="3" style="width: 100%">
-              <label class="radio-option selected">
-                <input
-                  type="radio"
-                  name="switch-mode-3"
-                  value="toggle"
-                  checked
-                />
-                <div>
-                  <div class="radio-option-label">
-                    Toggle on Every Flip (Default)
+              <div
+                class="setting-sub"
+                style="margin-top: 6px; color: #60a5fa; font-weight: 600"
+              >
+                Physical Switch Action Mode
+              </div>
+              <div class="radio-group" data-switch-mode="3" style="width: 100%">
+                <label class="radio-option selected">
+                  <input
+                    type="radio"
+                    name="switch-mode-3"
+                    value="toggle"
+                    checked
+                  />
+                  <div>
+                    <div class="radio-option-label">
+                      Toggle on Every Flip (Default)
+                    </div>
+                    <div class="radio-option-desc">
+                      Toggle the relay when HIGH to LOW or LOW to HIGH
+                    </div>
                   </div>
-                  <div class="radio-option-desc">
-                    Toggle the relay when HIGH to LOW or LOW to HIGH
+                </label>
+                <label class="radio-option">
+                  <input type="radio" name="switch-mode-3" value="sync" />
+                  <div>
+                    <div class="radio-option-label">Fixed Position Sync</div>
+                    <div class="radio-option-desc">
+                      HIGH = Wall Switch ON and LOW = Wall Switch OFF
+                    </div>
                   </div>
-                </div>
-              </label>
-              <label class="radio-option">
-                <input type="radio" name="switch-mode-3" value="sync" />
-                <div>
-                  <div class="radio-option-label">Fixed Position Sync</div>
-                  <div class="radio-option-desc">
-                    HIGH = Wall Switch ON and LOW = Wall Switch OFF
-                  </div>
-                </div>
-              </label>
+                </label>
+              </div>
             </div>
           </div>
 
@@ -6058,6 +6170,8 @@
             }
             modeRadio.closest(".radio-option").classList.add("selected");
           }
+
+          updateRelayCardSummary(i);
         }
 
         updateSwitchSelectLabels();
@@ -6107,6 +6221,42 @@
       /* ══════════════════════════════════════════════════════════════
          RELAY HOLDING STATE
       ══════════════════════════════════════════════════════════════ */
+      function toggleRelayCard(headerEl) {
+        var card = headerEl.closest(".relay-card");
+        if (!card) return;
+        document
+          .querySelectorAll("#panel-sw-relay .relay-card")
+          .forEach(function (c) {
+            if (c !== card) c.classList.add("collapsed");
+          });
+        card.classList.toggle("collapsed");
+      }
+
+      function updateRelayCardSummary(index) {
+        var summaryEl = document.getElementById("relay-summary-" + index);
+        if (!summaryEl) return;
+
+        var relayChecked = document.querySelector(
+          'input[name="relay-state-' + index + '"]:checked',
+        );
+        var modeChecked = document.querySelector(
+          'input[name="switch-mode-' + index + '"]:checked',
+        );
+
+        var relayVal = relayChecked ? relayChecked.value : "off";
+        var modeVal = modeChecked ? modeChecked.value : "toggle";
+
+        var relayLabel =
+          relayVal === "on"
+            ? "ON"
+            : relayVal === "remember"
+              ? "Remember"
+              : "OFF";
+        var modeLabel = modeVal === "sync" ? "Sync" : "Toggle";
+
+        summaryEl.textContent = relayLabel + " • " + modeLabel;
+      }
+
       document
         .querySelectorAll(".radio-option input[type='radio']")
         .forEach(function (radio) {
@@ -6116,6 +6266,11 @@
               opt.classList.remove("selected");
             });
             this.closest(".radio-option").classList.add("selected");
+
+            var card = this.closest(".relay-card");
+            if (card) {
+              updateRelayCardSummary(card.getAttribute("data-switch-index"));
+            }
           });
         });
 
