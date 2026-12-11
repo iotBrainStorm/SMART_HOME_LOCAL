@@ -2434,8 +2434,9 @@
               style="max-width: 175px; padding: 7px 12px; font-size: 0.78rem"
               onchange="setAllAutoFilter(this.value)"
             >
-              <option value="all">Show: All Rules</option>
-              <option value="enabled">Show: Enabled Only</option>
+              <option value="all">All Rules</option>
+              <option value="enabled">Enabled Only</option>
+              <option value="live">Live Only</option>
             </select>
           </div>
 
@@ -6451,7 +6452,7 @@
       }
 
       function setAllAutoFilter(val) {
-        allAutoFilterMode = val === "enabled" ? "enabled" : "all";
+        allAutoFilterMode = val === "enabled" || val === "live" ? val : "all";
         renderAllAutomations();
       }
 
@@ -6933,12 +6934,16 @@
             : "#60a5fa";
         }
 
-        var filtered =
-          allAutoFilterMode === "enabled"
-            ? allEntries.filter(function (x) {
-                return x.enabled;
-              })
-            : allEntries;
+        var filtered = allEntries;
+        if (allAutoFilterMode === "enabled") {
+          filtered = allEntries.filter(function (x) {
+            return x.enabled;
+          });
+        } else if (allAutoFilterMode === "live") {
+          filtered = allEntries.filter(function (x) {
+            return x.liveState === "active" || x.liveState === "running";
+          });
+        }
 
         var html = "";
 
@@ -7192,7 +7197,6 @@
         setScheduleEditorVisible(false);
         clearAllSchedules();
         document.getElementById("scheduleValidation").innerHTML = "";
-        // setAutoSectionVisible("scheduleList", "showSchedulesBtn", true);
       }
 
       function handleAddScheduleClick() {
@@ -7217,11 +7221,6 @@
         setFutureScheduleEditorVisible(false);
         clearAllFutureSchedules();
         document.getElementById("futureScheduleValidation").innerHTML = "";
-        // setAutoSectionVisible(
-        //   "futureScheduleList",
-        //   "showFutureSchedulesBtn",
-        //   true,
-        // );
       }
 
       function handleAddFutureScheduleClick() {
