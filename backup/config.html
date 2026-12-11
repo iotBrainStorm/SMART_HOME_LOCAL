@@ -1108,13 +1108,6 @@
           brightness(108%) contrast(92%);
       }
 
-      #restartScheduleTime::-webkit-calendar-picker-indicator {
-        opacity: 1;
-        filter: invert(98%) sepia(8%) saturate(610%) hue-rotate(177deg)
-          brightness(165%) contrast(112%)
-          drop-shadow(0 0 2px rgba(191, 219, 254, 0.7));
-      }
-
       .schedule-slot-header {
         display: flex;
         justify-content: space-between;
@@ -1370,15 +1363,28 @@
         background: rgba(245, 158, 11, 0.18);
         color: #fbbf24;
       }
+      @keyframes pillLiveBlink {
+        0%,
+        100% {
+          opacity: 1;
+          box-shadow: 0 0 8px rgba(34, 197, 94, 0.6);
+        }
+        50% {
+          opacity: 0.3;
+          box-shadow: 0 0 0 rgba(34, 197, 94, 0);
+        }
+      }
+
       .pill-live {
         background: rgba(34, 197, 94, 0.24);
         color: #86efac;
         border: 1px solid rgba(74, 222, 128, 0.45);
+        animation: pillLiveBlink 1.1s ease-in-out infinite;
       }
       .pill-overridden {
         background: rgba(245, 158, 11, 0.2);
         color: #fcd34d;
-        border: 1px solid rgba(251, 191, 36, 0.4);
+        /* border: 1px solid rgba(251, 191, 36, 0.4); */
       }
 
       /* ── All Automations Overview ── */
@@ -1571,12 +1577,13 @@
         gap: 4px;
       }
 
-      .time24-wrap select.cfg-input {
-        width: 66px;
-        max-width: 66px;
+      .time24-wrap input.cfg-input {
+        width: 54px;
+        max-width: 54px;
         padding: 8px 6px;
         text-align: center;
         font-family: monospace;
+        letter-spacing: 0.5px;
       }
 
       @media (max-width: 600px) {
@@ -4909,12 +4916,36 @@
               "
             >
               <div class="setting-label">Time</div>
-              <input
-                class="cfg-input future-from"
-                type="time"
-                id="restartScheduleTime"
-                style="max-width: 140px"
-              />
+              <div class="time24-wrap">
+                <input type="hidden" id="restartScheduleTime" value="" />
+                <input
+                  class="cfg-input t24-h"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="2"
+                  placeholder="HH"
+                  autocomplete="off"
+                  aria-label="Hour (24h)"
+                  oninput="onTime24Input(this, 23)"
+                  onblur="onTime24Blur(this, 23)"
+                  onkeydown="onTime24Keydown(event, this)"
+                  onfocus="this.select()"
+                />
+                <span style="color: #64748b; font-weight: 700">:</span>
+                <input
+                  class="cfg-input t24-m"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="2"
+                  placeholder="MM"
+                  autocomplete="off"
+                  aria-label="Minute"
+                  oninput="onTime24Input(this, 59)"
+                  onblur="onTime24Blur(this, 59)"
+                  onkeydown="onTime24Keydown(event, this)"
+                  onfocus="this.select()"
+                />
+              </div>
               <div class="setting-label">Week Days</div>
               <div class="day-pills" id="restartScheduleDays">
                 <span class="day-pill" data-day="sun">Sun</span>
@@ -6483,57 +6514,112 @@
       }
 
       function createTime24SelectHTML(extraClass) {
-        var hOpts = '<option value="">HH</option>';
-        for (var h = 0; h < 24; h++) {
-          var hs = String(h).padStart(2, "0");
-          hOpts += '<option value="' + hs + '">' + hs + "</option>";
-        }
-        var mOpts = '<option value="">MM</option>';
-        for (var m = 0; m < 60; m++) {
-          var ms = String(m).padStart(2, "0");
-          mOpts += '<option value="' + ms + '">' + ms + "</option>";
-        }
         return (
           '<div class="time24-wrap">' +
           '<input type="hidden" class="' +
           extraClass +
           '" value="" />' +
-          '<select class="cfg-input t24-h" aria-label="Hour (24h)" onchange="syncTime24(this)">' +
-          hOpts +
-          "</select>" +
+          '<input class="cfg-input t24-h" type="text" inputmode="numeric" maxlength="2" placeholder="HH" autocomplete="off" aria-label="Hour (24h)" oninput="onTime24Input(this, 23)" onblur="onTime24Blur(this, 23)" onkeydown="onTime24Keydown(event, this)" onfocus="this.select()" />' +
           '<span style="color:#64748b;font-weight:700">:</span>' +
-          '<select class="cfg-input t24-m" aria-label="Minute" onchange="syncTime24(this)">' +
-          mOpts +
-          "</select>" +
+          '<input class="cfg-input t24-m" type="text" inputmode="numeric" maxlength="2" placeholder="MM" autocomplete="off" aria-label="Minute" oninput="onTime24Input(this, 59)" onblur="onTime24Blur(this, 59)" onkeydown="onTime24Keydown(event, this)" onfocus="this.select()" />' +
           "</div>"
         );
+      }
+
+      function onTime24Input(el, maxVal) {
+        var raw = String(el.value || "")
+          .replace(/\D/g, "")
+          .slice(0, 2);
+        if (raw.length === 2) {
+          var num = parseInt(raw, 10);
+          if (num > maxVal) raw = String(maxVal);
+        }
+        el.value = raw;
+        syncTime24(el);
+
+        if (raw.length === 2 && el.classList.contains("t24-h")) {
+          var wrap = el.closest(".time24-wrap");
+          var mInput = wrap ? wrap.querySelector(".t24-m") : null;
+          if (mInput) {
+            mInput.focus();
+            mInput.select();
+          }
+        }
+      }
+
+      function onTime24Blur(el, maxVal) {
+        var raw = String(el.value || "")
+          .replace(/\D/g, "")
+          .slice(0, 2);
+        if (raw !== "") {
+          var num = Math.min(maxVal, Math.max(0, parseInt(raw, 10) || 0));
+          el.value = String(num).padStart(2, "0");
+        } else {
+          el.value = "";
+        }
+        syncTime24(el);
+      }
+
+      function onTime24Keydown(e, el) {
+        var wrap = el.closest(".time24-wrap");
+        if (!wrap) return;
+        if (e.key === ":" && el.classList.contains("t24-h")) {
+          e.preventDefault();
+          onTime24Blur(el, 23);
+          var mInput = wrap.querySelector(".t24-m");
+          if (mInput) {
+            mInput.focus();
+            mInput.select();
+          }
+        } else if (
+          e.key === "Backspace" &&
+          el.value === "" &&
+          el.classList.contains("t24-m")
+        ) {
+          var hInput = wrap.querySelector(".t24-h");
+          if (hInput) hInput.focus();
+        }
       }
 
       function syncTime24(el) {
         var wrap = el.closest(".time24-wrap");
         if (!wrap) return;
-        var hSel = wrap.querySelector(".t24-h");
-        var mSel = wrap.querySelector(".t24-m");
+        var hEl = wrap.querySelector(".t24-h");
+        var mEl = wrap.querySelector(".t24-m");
         var hidden = wrap.querySelector('input[type="hidden"]');
-        if (hSel.value && !mSel.value) mSel.value = "00";
-        if (!hSel.value && mSel.value) hSel.value = "00";
-        hidden.value =
-          hSel.value && mSel.value ? hSel.value + ":" + mSel.value : "";
+        if (!hEl || !mEl || !hidden) return;
+
+        var hRaw = String(hEl.value || "").replace(/\D/g, "");
+        var mRaw = String(mEl.value || "").replace(/\D/g, "");
+        if (hRaw !== "" && mRaw !== "") {
+          var hNum = Math.min(23, Math.max(0, parseInt(hRaw, 10) || 0));
+          var mNum = Math.min(59, Math.max(0, parseInt(mRaw, 10) || 0));
+          hidden.value =
+            String(hNum).padStart(2, "0") + ":" + String(mNum).padStart(2, "0");
+        } else {
+          hidden.value = "";
+        }
+      }
+
+      function setTime24InputEl(hidden, hhmm) {
+        if (!hidden) return;
+        var wrap = hidden.closest(".time24-wrap");
+        var val = String(hhmm || "").trim();
+        var m = val.match(/^(\d{1,2}):(\d{2})$/);
+        var hStr = m ? String(parseInt(m[1], 10)).padStart(2, "0") : "";
+        var mStr = m ? m[2] : "";
+        hidden.value = m ? hStr + ":" + mStr : "";
+        if (wrap) {
+          var hEl = wrap.querySelector(".t24-h");
+          var mEl = wrap.querySelector(".t24-m");
+          if (hEl) hEl.value = hStr;
+          if (mEl) mEl.value = mStr;
+        }
       }
 
       function setTime24Value(slot, extraClass, hhmm) {
         var hidden = slot.querySelector("." + extraClass);
-        if (!hidden) return;
-        var wrap = hidden.closest(".time24-wrap");
-        var val = String(hhmm || "").trim();
-        var m = val.match(/^(\d{2}):(\d{2})$/);
-        hidden.value = m ? val : "";
-        if (wrap) {
-          var hSel = wrap.querySelector(".t24-h");
-          var mSel = wrap.querySelector(".t24-m");
-          if (hSel) hSel.value = m ? m[1] : "";
-          if (mSel) mSel.value = m ? m[2] : "";
-        }
+        setTime24InputEl(hidden, hhmm);
       }
 
       function getLiveStateForRule(sw, sourceKey, ruleIndex, enabled) {
@@ -6708,20 +6794,20 @@
         } else if (item.liveState === "paused") {
           statusPill = '<span class="auto-pill pill-paused">Paused</span>';
         } else if (item.liveState === "active") {
-          statusPill = '<span class="auto-pill pill-live">Live Active</span>';
+          statusPill = '<span class="auto-pill pill-live">Live</span>';
         } else if (item.liveState === "overridden") {
           statusPill =
             '<span class="auto-pill pill-overridden">Overridden</span>';
         } else {
           statusPill = item.enabled
-            ? '<span class="auto-pill pill-enabled">Enabled</span>'
-            : '<span class="auto-pill pill-disabled">Disabled</span>';
+            ? '<span class="auto-pill pill-enabled">Ena</span>'
+            : '<span class="auto-pill pill-disabled">Dis</span>';
         }
 
         var actionPill =
           item.action === "on"
-            ? '<span class="auto-pill pill-on">Turn ON</span>'
-            : '<span class="auto-pill pill-off">Turn OFF</span>';
+            ? '<span class="auto-pill pill-on">ON</span>'
+            : '<span class="auto-pill pill-off">OFF</span>';
 
         var badges =
           '<span class="auto-pill pill-prio">P' + item.rank + "</span>";
@@ -11361,7 +11447,10 @@
       function setRestartScheduleUi(schedule) {
         var timeInput = document.getElementById("restartScheduleTime");
         if (timeInput) {
-          timeInput.value = schedule && schedule.time ? schedule.time : "";
+          setTime24InputEl(
+            timeInput,
+            schedule && schedule.time ? schedule.time : "",
+          );
         }
 
         var daySet = {};
