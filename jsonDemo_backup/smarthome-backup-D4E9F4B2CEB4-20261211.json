@@ -1,0 +1,184 @@
+{
+  "backupVersion": 1,
+  "exportedAt": "11 Dec 2026 08:58:10",
+  "switches": [
+    {
+      "name": "DEVICE-1",
+      "icon": "home",
+      "relayMode": "remember",
+      "actionMode": "sync"
+    },
+    {
+      "name": "DEVICE-2",
+      "icon": "home",
+      "relayMode": "remember",
+      "actionMode": "sync"
+    },
+    {
+      "name": "DEVICE-3",
+      "icon": "home",
+      "relayMode": "remember",
+      "actionMode": "sync"
+    },
+    {
+      "name": "DEVICE-4",
+      "icon": "home",
+      "relayMode": "remember",
+      "actionMode": "sync"
+    }
+  ],
+  "admin": {
+    "deviceName": "D4E9F4B2CEB4",
+    "mdnsEnabled": false,
+    "mdns": "smarthome",
+    "ntp": "pool.ntp.org",
+    "tz": "+05:30",
+    "timeFormat": "24h",
+    "lat": 21.8638,
+    "lon": 88.38103,
+    "showTemp": true,
+    "showHumid": true,
+    "tempPrec": 1,
+    "humidPrec": 0,
+    "schedulePriority": [
+      "timer",
+      "schedule",
+      "future",
+      "temperature",
+      "humidity",
+      "sun"
+    ],
+    "forcefulToggling": true,
+    "validation": {
+      "loginEnabled": true,
+      "loginMode": "sessional",
+      "verifyEnabled": true,
+      "maxAttempts": 3,
+      "lockoutMode": "restart_or_1h"
+    },
+    "restartSchedule": {
+      "enabled": false,
+      "minute": -1,
+      "dayMask": 0
+    }
+  },
+  "api": {
+    "enabled": true,
+    "apiKeyEnc": "enc1:0ca9444cd5b372463d324986:86d76d93cd8b8b2c1e0fae9587900b754607f241e176e7b9aa597489ccd6d45f:f4350e94d84c1777233b9438ba3b9ad5"
+  },
+  "network": {
+    "dhcp": true,
+    "staticIp": "",
+    "staticMask": "255.255.255.0",
+    "staticGw": "",
+    "staticDns": "8.8.8.8"
+  },
+  "schedules": [
+    [
+      {
+        "enabled": true,
+        "action": "on",
+        "fromTime": "14:21",
+        "toTime": "16:45",
+        "days": [
+          "mon",
+          "tue"
+        ]
+      }
+    ],
+    [],
+    [],
+    []
+  ],
+  "futureSchedules": [
+    [
+      {
+        "enabled": true,
+        "action": "off",
+        "dateMode": "before",
+        "date": "2026-12-15",
+        "startDate": "",
+        "endDate": "",
+        "fromTime": "17:50",
+        "toTime": "18:50",
+        "legacyOneShot": false
+      },
+      {
+        "enabled": true,
+        "action": "on",
+        "dateMode": "range",
+        "date": "",
+        "startDate": "2026-12-15",
+        "endDate": "2026-12-17",
+        "fromTime": "18:47",
+        "toTime": "20:52",
+        "legacyOneShot": false
+      }
+    ],
+    [],
+    [],
+    []
+  ],
+  "sensors": [
+    {
+      "temp": [
+        {
+          "condition": "between",
+          "action": "off",
+          "enabled": true,
+          "min": 30,
+          "max": 34
+        },
+        {
+          "condition": "above",
+          "action": "on",
+          "enabled": false,
+          "value": 35
+        },
+        {
+          "condition": "below",
+          "action": "off",
+          "enabled": true,
+          "value": 30
+        }
+      ],
+      "humid": [],
+      "sun": [
+        {
+          "condition": "between_sunset_sunrise",
+          "offsetMinutes": 0,
+          "action": "on",
+          "enabled": true
+        },
+        {
+          "condition": "between_sunrise_sunset",
+          "offsetMinutes": 0,
+          "action": "off",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "temp": [],
+      "humid": [],
+      "sun": []
+    },
+    {
+      "temp": [],
+      "humid": [],
+      "sun": []
+    },
+    {
+      "temp": [],
+      "humid": [],
+      "sun": []
+    }
+  ],
+  "users": [
+    {
+      "id": "esp",
+      "role": "admin",
+      "passEnc": "enc1:27fb590e3c722367e4c0f6bc:19030ecf6268:61727575310bcb99995c4982427bc296"
+    }
+  ]
+}
