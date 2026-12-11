@@ -1484,6 +1484,101 @@
         padding: 6px 4px;
       }
 
+      .auto-group-header.collapsible {
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .auto-group-header.collapsible:hover {
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      .auto-group-card.collapsed .auto-group-body {
+        display: none;
+      }
+
+      .auto-group-card.collapsed .auto-group-header {
+        border-bottom: none;
+      }
+
+      .auto-group-chevron {
+        width: 15px;
+        height: 15px;
+        fill: none;
+        stroke: #94a3b8;
+        stroke-width: 2.2;
+        transition: transform 0.2s ease;
+        flex-shrink: 0;
+      }
+
+      .auto-group-card:not(.collapsed) .auto-group-chevron {
+        transform: rotate(180deg);
+        stroke: #60a5fa;
+      }
+
+      /* ── Strict dd/mm/yyyy Date & 24h HH:MM Time Inputs ── */
+      .dt-wrap {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .dt-wrap .dt-date-text {
+        width: 130px;
+        font-family: monospace;
+        letter-spacing: 0.4px;
+      }
+
+      .dt-pick-btn {
+        width: 34px;
+        height: 36px;
+        border-radius: 9px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.06);
+        color: #93c5fd;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .dt-pick-btn:hover {
+        background: rgba(37, 99, 235, 0.18);
+        border-color: rgba(96, 165, 250, 0.45);
+      }
+
+      .dt-pick-btn svg {
+        width: 15px;
+        height: 15px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+      }
+
+      .dt-native-proxy {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+        pointer-events: none;
+      }
+
+      .time24-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .time24-wrap select.cfg-input {
+        width: 66px;
+        max-width: 66px;
+        padding: 8px 6px;
+        text-align: center;
+        font-family: monospace;
+      }
+
       @media (max-width: 600px) {
         .all-auto-stats {
           grid-template-columns: 1fr;
@@ -2888,6 +2983,28 @@
                 <span>Saved Temperature Rules</span>
                 <span class="auto-count-badge" id="tempRuleListCount">0</span>
               </div>
+              <div class="auto-list-header-actions">
+                <button
+                  type="button"
+                  class="auto-toggle-btn"
+                  onclick="refreshAllAutomations()"
+                >
+                  Refresh
+                </button>
+                <button
+                  type="button"
+                  id="toggleTempRuleListBtn"
+                  class="auto-toggle-btn expanded"
+                  onclick="
+                    toggleAutoSection('tempRuleList', 'toggleTempRuleListBtn')
+                  "
+                >
+                  <span>Hide</span>
+                  <svg class="chevron" viewBox="0 0 24 24">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </button>
+              </div>
             </div>
             <div id="tempRuleList" class="automation-list active"></div>
           </div>
@@ -3025,6 +3142,28 @@
                 <span>Saved Humidity Rules</span>
                 <span class="auto-count-badge" id="humidRuleListCount">0</span>
               </div>
+              <div class="auto-list-header-actions">
+                <button
+                  type="button"
+                  class="auto-toggle-btn"
+                  onclick="refreshAllAutomations()"
+                >
+                  Refresh
+                </button>
+                <button
+                  type="button"
+                  id="toggleHumidRuleListBtn"
+                  class="auto-toggle-btn expanded"
+                  onclick="
+                    toggleAutoSection('humidRuleList', 'toggleHumidRuleListBtn')
+                  "
+                >
+                  <span>Hide</span>
+                  <svg class="chevron" viewBox="0 0 24 24">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </button>
+              </div>
             </div>
             <div id="humidRuleList" class="automation-list active"></div>
           </div>
@@ -3147,6 +3286,28 @@
               <div class="auto-list-header-left">
                 <span>Saved Sun Rules</span>
                 <span class="auto-count-badge" id="sunRuleListCount">0</span>
+              </div>
+              <div class="auto-list-header-actions">
+                <button
+                  type="button"
+                  class="auto-toggle-btn"
+                  onclick="refreshAllAutomations()"
+                >
+                  Refresh
+                </button>
+                <button
+                  type="button"
+                  id="toggleSunRuleListBtn"
+                  class="auto-toggle-btn expanded"
+                  onclick="
+                    toggleAutoSection('sunRuleList', 'toggleSunRuleListBtn')
+                  "
+                >
+                  <span>Hide</span>
+                  <svg class="chevron" viewBox="0 0 24 24">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </button>
               </div>
             </div>
             <div id="sunRuleList" class="automation-list active"></div>
@@ -6233,6 +6394,169 @@
         return map[sourceKey] || sourceKey;
       }
 
+      var allAutoCollapsedGroups = {};
+
+      function isoToDMY(iso) {
+        var s = String(iso || "").trim();
+        var m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) return s;
+        return m[3] + "/" + m[2] + "/" + m[1];
+      }
+
+      function dmyToISO(dmy) {
+        var s = String(dmy || "").trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+        var m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (!m) return "";
+        var d = parseInt(m[1], 10);
+        var mo = parseInt(m[2], 10);
+        var y = parseInt(m[3], 10);
+        if (y < 2000 || y > 2199 || mo < 1 || mo > 12 || d < 1 || d > 31)
+          return "";
+        var dt = new Date(Date.UTC(y, mo - 1, d));
+        if (
+          dt.getUTCFullYear() !== y ||
+          dt.getUTCMonth() !== mo - 1 ||
+          dt.getUTCDate() !== d
+        )
+          return "";
+        return m[3] + "-" + m[2] + "-" + m[1];
+      }
+
+      function autoFormatDMY(input) {
+        var digits = String(input.value || "")
+          .replace(/\D/g, "")
+          .slice(0, 8);
+        if (digits.length > 4) {
+          input.value =
+            digits.slice(0, 2) +
+            "/" +
+            digits.slice(2, 4) +
+            "/" +
+            digits.slice(4);
+        } else if (digits.length > 2) {
+          input.value = digits.slice(0, 2) + "/" + digits.slice(2);
+        } else {
+          input.value = digits;
+        }
+      }
+
+      function openNativeDatePicker(btn) {
+        var wrap = btn.closest(".dt-wrap");
+        if (!wrap) return;
+        var textInput = wrap.querySelector(".dt-date-text");
+        var proxy = wrap.querySelector(".dt-native-proxy");
+        if (!proxy) return;
+        var iso = textInput ? dmyToISO(textInput.value) : "";
+        proxy.value = iso || "";
+        if (typeof proxy.showPicker === "function") {
+          try {
+            proxy.showPicker();
+            return;
+          } catch (e) {}
+        }
+        proxy.focus();
+        proxy.click();
+      }
+
+      function syncDateFromNative(proxy) {
+        var wrap = proxy.closest(".dt-wrap");
+        if (!wrap) return;
+        var textInput = wrap.querySelector(".dt-date-text");
+        if (textInput && proxy.value) {
+          textInput.value = isoToDMY(proxy.value);
+        }
+      }
+
+      function createDateDMYInputHTML(extraClass) {
+        return (
+          '<div class="dt-wrap">' +
+          '<input class="cfg-input dt-date-text ' +
+          extraClass +
+          '" type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy" oninput="autoFormatDMY(this)" />' +
+          '<button type="button" class="dt-pick-btn" onclick="openNativeDatePicker(this)" title="Select date (dd/mm/yyyy)" aria-label="Select date">' +
+          '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>' +
+          "</button>" +
+          '<input type="date" class="dt-native-proxy" tabindex="-1" onchange="syncDateFromNative(this)" />' +
+          "</div>"
+        );
+      }
+
+      function createTime24SelectHTML(extraClass) {
+        var hOpts = '<option value="">HH</option>';
+        for (var h = 0; h < 24; h++) {
+          var hs = String(h).padStart(2, "0");
+          hOpts += '<option value="' + hs + '">' + hs + "</option>";
+        }
+        var mOpts = '<option value="">MM</option>';
+        for (var m = 0; m < 60; m++) {
+          var ms = String(m).padStart(2, "0");
+          mOpts += '<option value="' + ms + '">' + ms + "</option>";
+        }
+        return (
+          '<div class="time24-wrap">' +
+          '<input type="hidden" class="' +
+          extraClass +
+          '" value="" />' +
+          '<select class="cfg-input t24-h" aria-label="Hour (24h)" onchange="syncTime24(this)">' +
+          hOpts +
+          "</select>" +
+          '<span style="color:#64748b;font-weight:700">:</span>' +
+          '<select class="cfg-input t24-m" aria-label="Minute" onchange="syncTime24(this)">' +
+          mOpts +
+          "</select>" +
+          "</div>"
+        );
+      }
+
+      function syncTime24(el) {
+        var wrap = el.closest(".time24-wrap");
+        if (!wrap) return;
+        var hSel = wrap.querySelector(".t24-h");
+        var mSel = wrap.querySelector(".t24-m");
+        var hidden = wrap.querySelector('input[type="hidden"]');
+        if (hSel.value && !mSel.value) mSel.value = "00";
+        if (!hSel.value && mSel.value) hSel.value = "00";
+        hidden.value =
+          hSel.value && mSel.value ? hSel.value + ":" + mSel.value : "";
+      }
+
+      function setTime24Value(slot, extraClass, hhmm) {
+        var hidden = slot.querySelector("." + extraClass);
+        if (!hidden) return;
+        var wrap = hidden.closest(".time24-wrap");
+        var val = String(hhmm || "").trim();
+        var m = val.match(/^(\d{2}):(\d{2})$/);
+        hidden.value = m ? val : "";
+        if (wrap) {
+          var hSel = wrap.querySelector(".t24-h");
+          var mSel = wrap.querySelector(".t24-m");
+          if (hSel) hSel.value = m ? m[1] : "";
+          if (mSel) mSel.value = m ? m[2] : "";
+        }
+      }
+
+      function getLiveStateForRule(sw, sourceKey, ruleIndex, enabled) {
+        if (!enabled) return "";
+        var live = autoCache.live && autoCache.live[sw];
+        if (!live || live.source !== sourceKey) return "";
+        if (parseInt(live.index, 10) !== parseInt(ruleIndex, 10)) return "";
+        return live.state || "";
+      }
+
+      function toggleAllAutoGroup(groupKey) {
+        allAutoCollapsedGroups[groupKey] = !allAutoCollapsedGroups[groupKey];
+        var card = document.querySelector(
+          '.auto-group-card[data-group-key="' + groupKey + '"]',
+        );
+        if (card) {
+          card.classList.toggle(
+            "collapsed",
+            !!allAutoCollapsedGroups[groupKey],
+          );
+        }
+      }
+
       function buildAllAutomationEntries() {
         var entries = [];
 
@@ -6269,15 +6593,17 @@
         // 2. Recurring Schedules
         scheduleListCache.forEach(function (entry) {
           var s = normalizeScheduleRecord(entry.data);
-          var liveState =
-            (autoCache.live[entry.sw] && autoCache.live[entry.sw].schedule) ||
-            "";
           entries.push({
             sw: entry.sw,
             sourceKey: "schedule",
             rank: getPriorityRankForSource("schedule"),
             enabled: s.enabled,
-            liveState: s.enabled ? liveState : "",
+            liveState: getLiveStateForRule(
+              entry.sw,
+              "schedule",
+              entry.index,
+              s.enabled,
+            ),
             action: s.action,
             details:
               (s.fromTime || "--:--") +
@@ -6302,8 +6628,6 @@
         // 3. Future Schedules
         futureScheduleListCache.forEach(function (entry) {
           var f = normalizeFutureScheduleRecord(entry.data);
-          var liveState =
-            (autoCache.live[entry.sw] && autoCache.live[entry.sw].future) || "";
           var rangeText = f.legacyOneShot
             ? f.fromTime || "--:--"
             : (f.fromTime || "--:--") + " to " + (f.toTime || "--:--");
@@ -6312,7 +6636,12 @@
             sourceKey: "future",
             rank: getPriorityRankForSource("future"),
             enabled: f.enabled,
-            liveState: f.enabled ? liveState : "",
+            liveState: getLiveStateForRule(
+              entry.sw,
+              "future",
+              entry.index,
+              f.enabled,
+            ),
             action: f.action,
             details: formatFutureScheduleDate(f) + "  •  " + rangeText,
             actionsHtml:
@@ -6338,15 +6667,17 @@
               : entry.type === "humid"
                 ? "humidity"
                 : "sun";
-          var liveState =
-            (autoCache.live[entry.sw] && autoCache.live[entry.sw][srcKey]) ||
-            "";
           entries.push({
             sw: entry.sw,
             sourceKey: srcKey,
             rank: getPriorityRankForSource(srcKey),
             enabled: !!a.enabled,
-            liveState: a.enabled ? liveState : "",
+            liveState: getLiveStateForRule(
+              entry.sw,
+              srcKey,
+              entry.index,
+              !!a.enabled,
+            ),
             action: getScheduleAction(a.action),
             details: formatSensorAutomationCondition(entry.type, a),
             actionsHtml:
@@ -6468,6 +6799,8 @@
 
         if (allAutoViewMode === "device") {
           for (var sw = 0; sw < 4; sw++) {
+            var groupKey = "device_" + sw;
+            var isCollapsed = !!allAutoCollapsedGroups[groupKey];
             var swItems = filtered
               .filter(function (x) {
                 return x.sw === sw;
@@ -6477,8 +6810,14 @@
               });
 
             html +=
-              '<div class="auto-group-card">' +
-              '<div class="auto-group-header">' +
+              '<div class="auto-group-card' +
+              (isCollapsed ? " collapsed" : "") +
+              '" data-group-key="' +
+              groupKey +
+              '">' +
+              '<div class="auto-group-header collapsible" onclick="toggleAllAutoGroup(\'' +
+              groupKey +
+              "')\">" +
               '<div class="auto-group-title">' +
               "<span>" +
               escapeHtml(getSwitchDisplayName(sw)) +
@@ -6487,7 +6826,10 @@
               swItems.length +
               "</span>" +
               "</div>" +
+              '<div style="display:flex;align-items:center;gap:8px">' +
               '<span style="font-size:0.7rem;color:#64748b">Sorted by Priority</span>' +
+              '<svg class="auto-group-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>' +
+              "</div>" +
               "</div>" +
               '<div class="auto-group-body">';
 
@@ -6505,6 +6847,8 @@
           }
         } else {
           autoCache.priority.forEach(function (srcKey, idx) {
+            var groupKey = "priority_" + srcKey;
+            var isCollapsed = !!allAutoCollapsedGroups[groupKey];
             var rank = idx + 1;
             var pItems = filtered
               .filter(function (x) {
@@ -6518,8 +6862,14 @@
               rank === 1 ? "Highest" : rank === 6 ? "Lowest" : "Rank " + rank;
 
             html +=
-              '<div class="auto-group-card">' +
-              '<div class="auto-group-header">' +
+              '<div class="auto-group-card' +
+              (isCollapsed ? " collapsed" : "") +
+              '" data-group-key="' +
+              groupKey +
+              '">' +
+              '<div class="auto-group-header collapsible" onclick="toggleAllAutoGroup(\'' +
+              groupKey +
+              "')\">" +
               '<div class="auto-group-title">' +
               '<span class="auto-pill pill-prio">Priority #' +
               rank +
@@ -6531,9 +6881,12 @@
               pItems.length +
               "</span>" +
               "</div>" +
+              '<div style="display:flex;align-items:center;gap:8px">' +
               '<span style="font-size:0.7rem;color:#64748b">' +
               rankTag +
               "</span>" +
+              '<svg class="auto-group-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>' +
+              "</div>" +
               "</div>" +
               '<div class="auto-group-body">';
 
@@ -6705,7 +7058,11 @@
         setScheduleEditorVisible(true);
         loadSchedulesForSwitch(undefined, { showSaveButton: true }).then(
           function () {
-            addScheduleSlot({ prepend: true, focus: true });
+            addScheduleSlot({ focus: true });
+            var slots = container.querySelectorAll(".schedule-slot");
+            var newIdx = slots.length - 1;
+            setVisibleScheduleSlot("scheduleContainer", newIdx);
+            highlightSlot("scheduleContainer", newIdx);
           },
         );
       }
@@ -6735,6 +7092,10 @@
         loadFutureSchedulesForSwitch(undefined, { showSaveButton: true }).then(
           function () {
             addFutureScheduleSlot();
+            var slots = container.querySelectorAll(".schedule-slot");
+            var newIdx = slots.length - 1;
+            setVisibleScheduleSlot("futureScheduleContainer", newIdx);
+            highlightSlot("futureScheduleContainer", newIdx);
           },
         );
       }
@@ -7239,9 +7600,9 @@
           '<div class="schedule-row">' +
           '<span class="schedule-label">Time Range:</span>' +
           '<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">' +
-          '<input class="cfg-input schedule-from" type="time" style="max-width: 140px" />' +
+          createTime24SelectHTML("schedule-from") +
           '<span style="font-size: 0.76rem; color: #64748b">to</span>' +
-          '<input class="cfg-input schedule-to" type="time" style="max-width: 140px" />' +
+          createTime24SelectHTML("schedule-to") +
           "</div>" +
           "</div>" +
           '<div class="schedule-row">' +
@@ -7289,7 +7650,14 @@
         if (slot) {
           slot.remove();
           renumberScheduleSlots();
-          restoreVisibleScheduleSlots("scheduleContainer");
+          var container = document.getElementById("scheduleContainer");
+          if (
+            !container.querySelector(
+              ".schedule-slot:not(.schedule-slot-hidden)",
+            )
+          ) {
+            cancelScheduleEdit();
+          }
         }
       }
 
@@ -7322,7 +7690,14 @@
         if (slot) {
           slot.remove();
           renumberFutureScheduleSlots();
-          restoreVisibleScheduleSlots("futureScheduleContainer");
+          var container = document.getElementById("futureScheduleContainer");
+          if (
+            !container.querySelector(
+              ".schedule-slot:not(.schedule-slot-hidden)",
+            )
+          ) {
+            cancelFutureScheduleEdit();
+          }
         }
       }
 
@@ -7524,9 +7899,8 @@
             var slot = slots[slots.length - 1];
             slot.querySelector(".schedule-enable").checked = schedule.enabled;
             slot.querySelector(".schedule-action").value = schedule.action;
-            slot.querySelector(".schedule-from").value =
-              schedule.fromTime || "";
-            slot.querySelector(".schedule-to").value = schedule.toTime || "";
+            setTime24Value(slot, "schedule-from", schedule.fromTime || "");
+            setTime24Value(slot, "schedule-to", schedule.toTime || "");
             var days = schedule.days;
             slot.querySelectorAll(".day-pill").forEach(function (pill) {
               if (days.indexOf(pill.getAttribute("data-day")) >= 0)
@@ -7585,11 +7959,17 @@
       }
 
       function formatFutureScheduleDate(f) {
-        if (f.dateMode === "before") return "Before " + (f.date || "Not set");
-        if (f.dateMode === "after") return "After " + (f.date || "Not set");
+        if (f.dateMode === "before")
+          return "Before " + (f.date ? isoToDMY(f.date) : "Not set");
+        if (f.dateMode === "after")
+          return "After " + (f.date ? isoToDMY(f.date) : "Not set");
         if (f.startDate && f.endDate && f.startDate === f.endDate)
-          return f.startDate;
-        return (f.startDate || "Not set") + " to " + (f.endDate || "Not set");
+          return isoToDMY(f.startDate);
+        return (
+          (f.startDate ? isoToDMY(f.startDate) : "Not set") +
+          " to " +
+          (f.endDate ? isoToDMY(f.endDate) : "Not set")
+        );
       }
 
       function getFutureDateBounds(f) {
@@ -7646,21 +8026,21 @@
           "</select></div>" +
           '<div class="schedule-row future-single-date-row" style="display:none">' +
           '<span class="schedule-label">Date:</span>' +
-          '<input class="cfg-input future-date" type="date" style="max-width:160px" />' +
+          createDateDMYInputHTML("future-date") +
           "</div>" +
           '<div class="schedule-row future-range-date-row">' +
           '<span class="schedule-label">Date Range:</span>' +
           '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-          '<input class="cfg-input future-start-date" type="date" style="max-width:150px" />' +
+          createDateDMYInputHTML("future-start-date") +
           '<span style="font-size:0.76rem;color:#64748b">to</span>' +
-          '<input class="cfg-input future-end-date" type="date" style="max-width:150px" />' +
+          createDateDMYInputHTML("future-end-date") +
           "</div></div>" +
           '<div class="schedule-row">' +
           '<span class="schedule-label">Time Range:</span>' +
           '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-          '<input class="cfg-input future-from" type="time" style="max-width:140px" />' +
+          createTime24SelectHTML("future-from") +
           '<span style="font-size:0.76rem;color:#64748b">to</span>' +
-          '<input class="cfg-input future-to" type="time" style="max-width:140px" />' +
+          createTime24SelectHTML("future-to") +
           "</div></div></div>"
         );
       }
@@ -7764,14 +8144,14 @@
               date:
                 mode === "range"
                   ? ""
-                  : slot.querySelector(".future-date").value,
+                  : dmyToISO(slot.querySelector(".future-date").value),
               startDate:
                 mode === "range"
-                  ? slot.querySelector(".future-start-date").value
+                  ? dmyToISO(slot.querySelector(".future-start-date").value)
                   : "",
               endDate:
                 mode === "range"
-                  ? slot.querySelector(".future-end-date").value
+                  ? dmyToISO(slot.querySelector(".future-end-date").value)
                   : "",
               fromTime: slot.querySelector(".future-from").value,
               toTime: slot.querySelector(".future-to").value,
@@ -7891,11 +8271,17 @@
             var modeSel = slot.querySelector(".future-date-mode");
             modeSel.value = f.dateMode;
             toggleFutureDateMode(modeSel);
-            slot.querySelector(".future-date").value = f.date || "";
-            slot.querySelector(".future-start-date").value = f.startDate || "";
-            slot.querySelector(".future-end-date").value = f.endDate || "";
-            slot.querySelector(".future-from").value = f.fromTime || "";
-            slot.querySelector(".future-to").value = f.toTime || "";
+            slot.querySelector(".future-date").value = f.date
+              ? isoToDMY(f.date)
+              : "";
+            slot.querySelector(".future-start-date").value = f.startDate
+              ? isoToDMY(f.startDate)
+              : "";
+            slot.querySelector(".future-end-date").value = f.endDate
+              ? isoToDMY(f.endDate)
+              : "";
+            setTime24Value(slot, "future-from", f.fromTime || "");
+            setTime24Value(slot, "future-to", f.toTime || "");
           });
           setVisibleScheduleSlot(
             "futureScheduleContainer",

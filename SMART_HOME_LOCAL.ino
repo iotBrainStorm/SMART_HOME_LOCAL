@@ -659,6 +659,7 @@ uint8_t pendingAutomationSource[NUM_SWITCHES] = {
 bool forcefulToggling = false;
 uint32_t activeAutomationSig[NUM_SWITCHES][AUTOMATION_SOURCE_COUNT] = {{0}};
 uint32_t overrideAutomationSig[NUM_SWITCHES][AUTOMATION_SOURCE_COUNT] = {{0}};
+int8_t activeAutomationRuleIdx[NUM_SWITCHES][AUTOMATION_SOURCE_COUNT];
 
 // Sunrise / Sunset
 int srMin = 0, ssMin = 0, lastCalcDay = -1;
@@ -1106,11 +1107,12 @@ uint32_t mixAutomationSig(uint32_t sig, uint32_t val) {
   return sig == 0 ? 1UL : sig;
 }
 
-void updateActiveAutomationSig(int sw, uint8_t source, uint32_t sig) {
+void updateActiveAutomationSig(int sw, uint8_t source, uint32_t sig, int8_t ruleIdx = -1) {
   if (sw < 0 || sw >= NUM_SWITCHES || source >= AUTOMATION_SOURCE_COUNT)
     return;
   if (lockSwState()) {
     activeAutomationSig[sw][source] = sig;
+    activeAutomationRuleIdx[sw][source] = (sig != 0) ? ruleIdx : -1;
     // Clear override as soon as automation ends (0) or switches to a new rule/window
     if (sig == 0 || overrideAutomationSig[sw][source] != sig) {
       overrideAutomationSig[sw][source] = 0;
@@ -3051,12 +3053,15 @@ void checkSchedules() {
       }
 
       uint32_t schedSig = 0;
+      int8_t schedActiveIdx = -1;
       bool hasSchedActive = false;
       bool schedActiveTarget = false;
       bool hasSchedEnd = false;
       bool schedEndTarget = false;
 
+      int sIdx = 0;
       for (JsonObject o : sd.as<JsonArray>()) {
+        int currentIdx = sIdx++;
         if (!o["enabled"].as<bool>())
           continue;
         bool dayOk = false;
@@ -3074,15 +3079,14 @@ void checkSchedules() {
         int fromMin = parseClockMinutes(getRecurringStartTime(o));
         int toMin = parseClockMinutes(getRecurringEndTime(o));
 
-        // Active anywhere inside [fromMin, toMin) — works mid-window & after power cuts
         if (fromMin >= 0 && toMin > fromMin && curMin >= fromMin && curMin < toMin) {
           uint32_t entryKey = ((uint32_t)fromMin << 16) | ((uint32_t)toMin << 1) | (isOnAction ? 1UL : 0UL);
           schedSig = mixAutomationSig(schedSig, entryKey);
+          schedActiveIdx = (int8_t)currentIdx;
           hasSchedActive = true;
           schedActiveTarget = isOnAction;
         }
 
-        // End of schedule window
         if (toMin >= 0 && curMin == toMin) {
           hasSchedEnd = true;
           schedEndTarget = !isOnAction;
@@ -3090,7 +3094,7 @@ void checkSchedules() {
       }
       sd.clear();
 
-      updateActiveAutomationSig(sw, AUTOMATION_SCHEDULE, schedSig);
+      updateActiveAutomationSig(sw, AUTOMATION_SCHEDULE, schedSig, schedActiveIdx);
       if (hasSchedEnd) {
         queueAutomationAction(sw, schedEndTarget, AUTOMATION_SCHEDULE);
       }
@@ -3118,6 +3122,7 @@ void checkSchedules() {
       bool mod = false;
 
       uint32_t fschedSig = 0;
+      int8_t fschedActiveIdx = -1;
       bool hasFutureActive = false;
       bool futureActiveTarget = false;
       bool hasFutureEnd = false;
@@ -3143,6 +3148,8 @@ void checkSchedules() {
           hasFutureEnd = true;
           futureEndTarget = !isOnAction;
           fa.remove(x);
+          if (fschedActiveIdx > x)
+            fschedActiveIdx--;
           mod = true;
           continue;
         }
@@ -3166,6 +3173,7 @@ void checkSchedules() {
             fschedSig = mixAutomationSig(fschedSig, entryKey);
             hasFutureActive = true;
             futureActiveTarget = isOnAction;
+            fschedActiveIdx = (int8_t)x;
           }
           // End of daily time window
           if (curMin == toMin) {
@@ -3182,11 +3190,13 @@ void checkSchedules() {
 
         if (removeEntry) {
           fa.remove(x);
+          if (fschedActiveIdx > x)
+            fschedActiveIdx--;
           mod = true;
         }
       }
 
-      updateActiveAutomationSig(sw, AUTOMATION_FUTURE_SCHEDULE, fschedSig);
+      updateActiveAutomationSig(sw, AUTOMATION_FUTURE_SCHEDULE, fschedSig, fschedActiveIdx);
       if (hasFutureEnd) {
         queueAutomationAction(sw, futureEndTarget, AUTOMATION_FUTURE_SCHEDULE);
       }
@@ -3268,6 +3278,7 @@ void checkSensors() {
 
     // 1. Temperature Rules Array
     uint32_t tempSig = 0;
+    int8_t tempRuleIdx = -1;
     bool tempTarget = false;
     if (ahtOk && !tj.isEmpty()) {
       JsonDocument d;
@@ -3288,6 +3299,7 @@ void checkSensors() {
           else if (c == "between")
             act = cTemp >= rule["min"].as<float>() && cTemp <= rule["max"].as<float>();
           if (act) {
+            tempRuleIdx = (int8_t)(idx - 1);
             tempTarget = (rule["action"].as<String>() == "on");
             tempSig = mixAutomationSig(tempSig, ((uint32_t)idx << 8) | (tempTarget ? 1UL : 2UL));
             break; // Non-overlapping rules -> at most 1 matches
@@ -3295,13 +3307,14 @@ void checkSensors() {
         }
       }
     }
-    updateActiveAutomationSig(sw, AUTOMATION_TEMPERATURE, tempSig);
+    updateActiveAutomationSig(sw, AUTOMATION_TEMPERATURE, tempSig, tempRuleIdx);
     if (tempSig != 0 && !isAutomationOverridden(sw, AUTOMATION_TEMPERATURE)) {
       queueAutomationAction(sw, tempTarget, AUTOMATION_TEMPERATURE);
     }
 
     // 2. Humidity Rules Array
     uint32_t humidSig = 0;
+    int8_t humidRuleIdx = -1;
     bool humidTarget = false;
     if (ahtOk && !hj.isEmpty()) {
       JsonDocument d;
@@ -3322,6 +3335,7 @@ void checkSensors() {
           else if (c == "between")
             act = cHum >= rule["min"].as<float>() && cHum <= rule["max"].as<float>();
           if (act) {
+            humidRuleIdx = (int8_t)(idx - 1);
             humidTarget = (rule["action"].as<String>() == "on");
             humidSig = mixAutomationSig(humidSig, ((uint32_t)idx << 8) | (humidTarget ? 1UL : 2UL));
             break;
@@ -3329,13 +3343,14 @@ void checkSensors() {
         }
       }
     }
-    updateActiveAutomationSig(sw, AUTOMATION_HUMIDITY, humidSig);
+    updateActiveAutomationSig(sw, AUTOMATION_HUMIDITY, humidSig, humidRuleIdx);
     if (humidSig != 0 && !isAutomationOverridden(sw, AUTOMATION_HUMIDITY)) {
       queueAutomationAction(sw, humidTarget, AUTOMATION_HUMIDITY);
     }
 
     // 3. Sunrise & Sunset Rules Array (Exact half-open Day/Night intervals)
     uint32_t sunSig = 0;
+    int8_t sunRuleIdx = -1;
     bool sunTarget = false;
     if (!sj.isEmpty() && locOk && hasTime && lastCalcDay >= 0) {
       JsonDocument d;
@@ -3349,6 +3364,7 @@ void checkSensors() {
           int startM, endM;
           if (getSunRuleInterval(rule["condition"].as<String>(), off, srMin, ssMin, startM, endM) &&
               isMinuteInSunInterval(nowMin, startM, endM)) {
+            sunRuleIdx = (int8_t)(idx - 1);
             sunTarget = (rule["action"].as<String>() == "on");
             sunSig = mixAutomationSig(sunSig, ((uint32_t)idx << 8) | (sunTarget ? 1UL : 2UL));
             break;
@@ -3356,7 +3372,7 @@ void checkSensors() {
         }
       }
     }
-    updateActiveAutomationSig(sw, AUTOMATION_SUN, sunSig);
+    updateActiveAutomationSig(sw, AUTOMATION_SUN, sunSig, sunRuleIdx);
     if (sunSig != 0 && !isAutomationOverridden(sw, AUTOMATION_SUN)) {
       queueAutomationAction(sw, sunTarget, AUTOMATION_SUN);
     }
@@ -4948,9 +4964,12 @@ void setupWebServer() {
         t["paused"] = swTimers[i].paused;
       }
 
-      // 3. Live Active / Overridden Flags per Switch
+      // 3. Single Highest-Priority Live Active (or Overridden) Rule per Switch
       bool swActive[NUM_SWITCHES][AUTOMATION_SOURCE_COUNT] = {{false}};
       bool swOverridden[NUM_SWITCHES][AUTOMATION_SOURCE_COUNT] = {{false}};
+      int8_t swRuleIdx[NUM_SWITCHES][AUTOMATION_SOURCE_COUNT];
+      memset(swRuleIdx, -1, sizeof(swRuleIdx));
+
       if (lockSwState()) {
         for (int i = 0; i < NUM_SWITCHES; i++) {
           for (int src = 0; src < AUTOMATION_SOURCE_COUNT; src++) {
@@ -4958,17 +4977,48 @@ void setupWebServer() {
             swActive[i][src] = (sig != 0);
             swOverridden[i][src] =
                 (forcefulToggling && sig != 0 && overrideAutomationSig[i][src] == sig);
+            swRuleIdx[i][src] = activeAutomationRuleIdx[i][src];
           }
         }
         unlockSwState();
       }
+
       JsonArray liveArr = doc["live"].to<JsonArray>();
       for (int i = 0; i < NUM_SWITCHES; i++) {
         JsonObject liveObj = liveArr.add<JsonObject>();
-        for (int src = 0; src < AUTOMATION_SOURCE_COUNT; src++) {
-          if (swActive[i][src]) {
-            liveObj[automationSourceKey(src)] = swOverridden[i][src] ? "overridden" : "active";
+        int winSrc = -1;
+        bool winOverridden = false;
+
+        // Pass 1: pick the single highest-priority active & non-overridden rule
+        for (int p = 0; p < AUTOMATION_SOURCE_COUNT; p++) {
+          uint8_t src = automationPriorityOrder[p];
+          if (src == AUTOMATION_TIMER)
+            continue; // Countdown timers display Running / Paused separately
+          if (swActive[i][src] && !swOverridden[i][src] && swRuleIdx[i][src] >= 0) {
+            winSrc = src;
+            winOverridden = false;
+            break;
           }
+        }
+
+        // Pass 2: if all active rules are manually overridden, show highest-priority overridden rule
+        if (winSrc < 0) {
+          for (int p = 0; p < AUTOMATION_SOURCE_COUNT; p++) {
+            uint8_t src = automationPriorityOrder[p];
+            if (src == AUTOMATION_TIMER)
+              continue;
+            if (swActive[i][src] && swOverridden[i][src] && swRuleIdx[i][src] >= 0) {
+              winSrc = src;
+              winOverridden = true;
+              break;
+            }
+          }
+        }
+
+        if (winSrc >= 0) {
+          liveObj["source"] = automationSourceKey((uint8_t)winSrc);
+          liveObj["index"] = swRuleIdx[i][winSrc];
+          liveObj["state"] = winOverridden ? "overridden" : "active";
         }
       }
 
@@ -6755,6 +6805,7 @@ void setup() {
   swStateMutex = xSemaphoreCreateMutex();
   fsMutex = xSemaphoreCreateMutex();
   uploadAuthMutex = xSemaphoreCreateMutex();
+  memset(activeAutomationRuleIdx, -1, sizeof(activeAutomationRuleIdx));
 
   // 1. Restore relays FIRST so pins never drop out during boot delays
   loadSwitchSettings();
