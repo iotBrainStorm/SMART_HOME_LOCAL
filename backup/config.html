@@ -1389,7 +1389,7 @@
       /* ── All Automations Overview ── */
       .all-auto-stats {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(4, 1fr);
         gap: 10px;
         margin-bottom: 14px;
       }
@@ -1587,7 +1587,7 @@
 
       @media (max-width: 600px) {
         .all-auto-stats {
-          grid-template-columns: 1fr;
+          grid-template-columns: repeat(2, 1fr);
         }
         .auto-list-header {
           flex-wrap: wrap;
@@ -2387,6 +2387,16 @@
               </div>
             </div>
             <div class="all-auto-stat">
+              <div class="all-auto-stat-label">Live</div>
+              <div
+                class="all-auto-stat-val"
+                id="statLiveDevices"
+                style="color: #94a3b8"
+              >
+                0
+              </div>
+            </div>
+            <div class="all-auto-stat">
               <div class="all-auto-stat-label">Manual Override</div>
               <div
                 class="all-auto-stat-val"
@@ -2528,17 +2538,17 @@
                 <button
                   type="button"
                   id="toggleTimerListBtn"
-                  class="auto-toggle-btn expanded"
+                  class="auto-toggle-btn"
                   onclick="toggleAutoSection('timerList', 'toggleTimerListBtn')"
                 >
-                  <span>Hide</span>
+                  <span>Show</span>
                   <svg class="chevron" viewBox="0 0 24 24">
                     <path d="M6 9l6 6 6-6" />
                   </svg>
                 </button>
               </div>
             </div>
-            <div id="timerList" class="automation-list active"></div>
+            <div id="timerList" class="automation-list"></div>
           </div>
         </div>
 
@@ -2644,19 +2654,19 @@
                 <button
                   type="button"
                   id="showSchedulesBtn"
-                  class="auto-toggle-btn expanded"
+                  class="auto-toggle-btn"
                   onclick="
                     toggleAutoSection('scheduleList', 'showSchedulesBtn')
                   "
                 >
-                  <span>Hide</span>
+                  <span>Show</span>
                   <svg class="chevron" viewBox="0 0 24 24">
                     <path d="M6 9l6 6 6-6" />
                   </svg>
                 </button>
               </div>
             </div>
-            <div id="scheduleList" class="automation-list active"></div>
+            <div id="scheduleList" class="automation-list"></div>
           </div>
         </div>
 
@@ -2767,7 +2777,7 @@
                 <button
                   type="button"
                   id="showFutureSchedulesBtn"
-                  class="auto-toggle-btn expanded"
+                  class="auto-toggle-btn"
                   onclick="
                     toggleAutoSection(
                       'futureScheduleList',
@@ -2775,14 +2785,14 @@
                     )
                   "
                 >
-                  <span>Hide</span>
+                  <span>Show</span>
                   <svg class="chevron" viewBox="0 0 24 24">
                     <path d="M6 9l6 6 6-6" />
                   </svg>
                 </button>
               </div>
             </div>
-            <div id="futureScheduleList" class="automation-list active"></div>
+            <div id="futureScheduleList" class="automation-list"></div>
           </div>
         </div>
 
@@ -2838,7 +2848,7 @@
                 <button
                   type="button"
                   id="showSensorAutomationsBtn"
-                  class="auto-toggle-btn expanded"
+                  class="auto-toggle-btn"
                   onclick="
                     toggleAutoSection(
                       'sensorAutomationList',
@@ -2846,14 +2856,14 @@
                     )
                   "
                 >
-                  <span>Hide</span>
+                  <span>Show</span>
                   <svg class="chevron" viewBox="0 0 24 24">
                     <path d="M6 9l6 6 6-6" />
                   </svg>
                 </button>
               </div>
             </div>
-            <div id="sensorAutomationList" class="automation-list active"></div>
+            <div id="sensorAutomationList" class="automation-list"></div>
           </div>
         </div>
 
@@ -3000,19 +3010,19 @@
                 <button
                   type="button"
                   id="toggleTempRuleListBtn"
-                  class="auto-toggle-btn expanded"
+                  class="auto-toggle-btn"
                   onclick="
                     toggleAutoSection('tempRuleList', 'toggleTempRuleListBtn')
                   "
                 >
-                  <span>Hide</span>
+                  <span>Show</span>
                   <svg class="chevron" viewBox="0 0 24 24">
                     <path d="M6 9l6 6 6-6" />
                   </svg>
                 </button>
               </div>
             </div>
-            <div id="tempRuleList" class="automation-list active"></div>
+            <div id="tempRuleList" class="automation-list"></div>
           </div>
         </div>
 
@@ -3159,19 +3169,19 @@
                 <button
                   type="button"
                   id="toggleHumidRuleListBtn"
-                  class="auto-toggle-btn expanded"
+                  class="auto-toggle-btn"
                   onclick="
                     toggleAutoSection('humidRuleList', 'toggleHumidRuleListBtn')
                   "
                 >
-                  <span>Hide</span>
+                  <span>Show</span>
                   <svg class="chevron" viewBox="0 0 24 24">
                     <path d="M6 9l6 6 6-6" />
                   </svg>
                 </button>
               </div>
             </div>
-            <div id="humidRuleList" class="automation-list active"></div>
+            <div id="humidRuleList" class="automation-list"></div>
           </div>
         </div>
 
@@ -3304,19 +3314,19 @@
                 <button
                   type="button"
                   id="toggleSunRuleListBtn"
-                  class="auto-toggle-btn expanded"
+                  class="auto-toggle-btn"
                   onclick="
                     toggleAutoSection('sunRuleList', 'toggleSunRuleListBtn')
                   "
                 >
-                  <span>Hide</span>
+                  <span>Show</span>
                   <svg class="chevron" viewBox="0 0 24 24">
                     <path d="M6 9l6 6 6-6" />
                   </svg>
                 </button>
               </div>
             </div>
-            <div id="sunRuleList" class="automation-list active"></div>
+            <div id="sunRuleList" class="automation-list"></div>
           </div>
         </div>
 
@@ -5919,25 +5929,6 @@
             }
           }
         }
-
-        // Just toggle the UI state to 'visible', the staggered init handles the fetches
-        if (panelToShow === "panel-auto-schedule") {
-          setAutoSectionVisible("scheduleList", "showSchedulesBtn", true);
-        } else if (panelToShow === "panel-auto-future") {
-          setAutoSectionVisible(
-            "futureScheduleList",
-            "showFutureSchedulesBtn",
-            true,
-          );
-        } else if (panelToShow === "panel-auto-sensor") {
-          setAutoSectionVisible(
-            "sensorAutomationList",
-            "showSensorAutomationsBtn",
-            true,
-          );
-        } else if (panelToShow === "panel-auto-timer") {
-          setAutoSectionVisible("timerList", "toggleTimerListBtn", true);
-        }
       }
 
       /* ══════════════════════════════════════════════════════════════
@@ -6481,7 +6472,7 @@
         return map[sourceKey] || sourceKey;
       }
 
-      var allAutoCollapsedGroups = {};
+      var allAutoExpandedGroups = {};
 
       function isoToDMY(iso) {
         var s = String(iso || "").trim();
@@ -6687,15 +6678,14 @@
       }
 
       function toggleAllAutoGroup(groupKey) {
-        allAutoCollapsedGroups[groupKey] = !allAutoCollapsedGroups[groupKey];
+        allAutoExpandedGroups[groupKey] = !allAutoExpandedGroups[groupKey];
+        var isExpanded = !!allAutoExpandedGroups[groupKey];
         var card = document.querySelector(
           '.auto-group-card[data-group-key="' + groupKey + '"]',
         );
         if (card) {
-          card.classList.toggle(
-            "collapsed",
-            !!allAutoCollapsedGroups[groupKey],
-          );
+          card.classList.toggle("collapsed", !isExpanded);
+          if (isExpanded) syncPillLiveBlinkPhase(card);
         }
       }
 
@@ -6916,11 +6906,24 @@
           return x.enabled;
         }).length;
 
+        var liveDevices = {};
+        allEntries.forEach(function (x) {
+          if (x.liveState === "active" || x.liveState === "running") {
+            liveDevices[x.sw] = true;
+          }
+        });
+        var liveDeviceCount = Object.keys(liveDevices).length;
+
         var statTotal = document.getElementById("statTotalAuto");
         var statEnabled = document.getElementById("statEnabledAuto");
+        var statLive = document.getElementById("statLiveDevices");
         var statForceful = document.getElementById("statForcefulMode");
         if (statTotal) statTotal.textContent = String(allEntries.length);
         if (statEnabled) statEnabled.textContent = String(enabledCount);
+        if (statLive) {
+          statLive.textContent = String(liveDeviceCount);
+          statLive.style.color = liveDeviceCount > 0 ? "#86efac" : "#94a3b8";
+        }
         if (statForceful) {
           statForceful.textContent = autoCache.forcefulToggling
             ? "Allowed"
@@ -6942,7 +6945,7 @@
         if (allAutoViewMode === "device") {
           for (var sw = 0; sw < 4; sw++) {
             var groupKey = "device_" + sw;
-            var isCollapsed = !!allAutoCollapsedGroups[groupKey];
+            var isCollapsed = !allAutoExpandedGroups[groupKey];
             var swItems = filtered
               .filter(function (x) {
                 return x.sw === sw;
@@ -6990,7 +6993,7 @@
         } else {
           autoCache.priority.forEach(function (srcKey, idx) {
             var groupKey = "priority_" + srcKey;
-            var isCollapsed = !!allAutoCollapsedGroups[groupKey];
+            var isCollapsed = !allAutoExpandedGroups[groupKey];
             var rank = idx + 1;
             var pItems = filtered
               .filter(function (x) {
@@ -7189,7 +7192,7 @@
         setScheduleEditorVisible(false);
         clearAllSchedules();
         document.getElementById("scheduleValidation").innerHTML = "";
-        setAutoSectionVisible("scheduleList", "showSchedulesBtn", true);
+        // setAutoSectionVisible("scheduleList", "showSchedulesBtn", true);
       }
 
       function handleAddScheduleClick() {
@@ -7214,11 +7217,11 @@
         setFutureScheduleEditorVisible(false);
         clearAllFutureSchedules();
         document.getElementById("futureScheduleValidation").innerHTML = "";
-        setAutoSectionVisible(
-          "futureScheduleList",
-          "showFutureSchedulesBtn",
-          true,
-        );
+        // setAutoSectionVisible(
+        //   "futureScheduleList",
+        //   "showFutureSchedulesBtn",
+        //   true,
+        // );
       }
 
       function handleAddFutureScheduleClick() {
